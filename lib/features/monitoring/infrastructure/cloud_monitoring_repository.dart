@@ -84,16 +84,61 @@ class CloudMonitoringRepository implements MonitoringRepository {
     ),
   );
   @override
-  Future<Room> classifyRoom(String token, String roomId, String typeId) async =>
-      Room.fromJson(
-        Map<String, dynamic>.from(
-          await client.request(
-                'PATCH',
-                '/api/v1/rooms/$roomId',
-                token: token,
-                body: {'roomTypeId': typeId},
-              )
-              as Map,
-        ),
-      );
+  Future<Room> createRoom(
+    String token, {
+    required String siteId,
+    required String name,
+    required String roomTypeId,
+    int? capacity,
+  }) async => Room.fromJson(
+    Map<String, dynamic>.from(
+      await client.request(
+            'POST',
+            '/api/v1/rooms',
+            token: token,
+            body: {
+              'siteId': siteId,
+              'displayName': name,
+              'roomTypeId': roomTypeId,
+              'capacity': ?capacity,
+            },
+          )
+          as Map,
+    ),
+  );
+  @override
+  Future<Room> updateRoomCapacity(
+    String token,
+    String roomId,
+    int capacity,
+  ) async => Room.fromJson(
+    Map<String, dynamic>.from(
+      await client.request(
+            'PATCH',
+            '/api/v1/rooms/$roomId',
+            token: token,
+            body: {'capacity': capacity},
+          )
+          as Map,
+    ),
+  );
+  @override
+  Future<void> deleteRoom(String token, String roomId) =>
+      client.request('DELETE', '/api/v1/rooms/$roomId', token: token);
+  @override
+  Future<List<String>> joinedSites(String token) async =>
+      ((await client.request('GET', '/api/v1/sites/joined', token: token))
+                  as List? ??
+              const [])
+          .map((id) => '$id')
+          .toList();
+  @override
+  Future<void> joinSite(String token, String siteId) =>
+      client.request('POST', '/api/v1/sites/$siteId/membership', token: token);
+  @override
+  Future<void> leaveSite(String token, String siteId) => client.request(
+    'DELETE',
+    '/api/v1/sites/$siteId/membership',
+    token: token,
+  );
 }

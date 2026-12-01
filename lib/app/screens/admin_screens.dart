@@ -10,6 +10,7 @@ import 'home_shell.dart';
 import 'legal_screen.dart';
 import 'member_screens.dart';
 import 'admin_features.dart';
+import 'help_screen.dart';
 
 class AdminOverviewScreen extends StatelessWidget {
   const AdminOverviewScreen({super.key, required this.controller});
@@ -427,11 +428,7 @@ class _SeverityPill extends StatelessWidget {
       ),
       child: LText(
         label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }
@@ -510,9 +507,7 @@ class _AcknowledgeDialogState extends State<_AcknowledgeDialog> {
     title: const LText('Acknowledge alert'),
     scrollable: true,
     content: Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -751,8 +746,8 @@ class AdminMoreScreen extends StatelessWidget {
       ('reports', 'Reports'),
       ('members', 'Members'),
       ('rooms', 'Sites & rooms'),
-      ('thresholds', 'Room types'),
       ('person', 'Profile'),
+      ('help', 'Help'),
       ('legal', 'Terms of Service'),
       ('shield', 'Privacy Policy'),
     ];
@@ -803,6 +798,14 @@ class AdminMoreScreen extends StatelessWidget {
                                   title: item.$2,
                                   controller: controller,
                                 ),
+                              ),
+                            );
+                          } else if (item.$2 == 'Help') {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    HelpScreen(controller: controller),
                               ),
                             );
                           } else if (item.$2 == 'Profile') {
