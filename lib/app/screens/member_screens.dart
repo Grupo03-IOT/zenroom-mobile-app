@@ -6,6 +6,7 @@ import '../../core/theme/zenroom_theme.dart';
 import '../../features/monitoring/domain/discomfort_report.dart';
 import '../../features/monitoring/domain/room.dart';
 import '../app_controller.dart';
+import '../widgets/coworking_picker.dart';
 import '../widgets/language_menu_tile.dart';
 import '../widgets/zen_widgets.dart';
 import 'admin_features.dart';
@@ -806,35 +807,7 @@ class ProfileScreen extends StatelessWidget {
                     'site',
                     'Site',
                     controller.selectedSite?.name ?? '—',
-                    () => showModalBottomSheet<void>(
-                      context: context,
-                      builder: (sheetContext) => SafeArea(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ListTile(title: LText('Select site')),
-                            if (controller.sites.isEmpty)
-                              const ListTile(
-                                title: LText('No sites available.'),
-                              ),
-                            for (final site in controller.sites)
-                              ListTile(
-                                title: Text(site.name),
-                                trailing: controller.selectedSite?.id == site.id
-                                    ? const Icon(
-                                        Icons.check,
-                                        color: ZenColors.blue,
-                                      )
-                                    : null,
-                                onTap: () {
-                                  controller.selectSite(site);
-                                  Navigator.pop(sheetContext);
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    () => showCoworkingPicker(context, controller),
                   ),
                   _menu(
                     context,
