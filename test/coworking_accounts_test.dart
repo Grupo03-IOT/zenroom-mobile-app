@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_features.dart';
+import 'package:zenroom/app/screens/auth_screen.dart';
 import 'package:zenroom/app/screens/help_screen.dart';
 import 'package:zenroom/app/screens/member_screens.dart';
+import 'package:zenroom/app/widgets/zen_form_sheet.dart';
 import 'package:zenroom/core/l10n/zenroom_i18n.dart';
 import 'package:zenroom/features/identity/domain/session.dart';
 import 'package:zenroom/features/monitoring/domain/monitoring_repository.dart';
@@ -156,6 +158,96 @@ void main() {
       await tester.tap(find.text(faqsFor(admin: false).first.question));
       await tester.pumpAndSettle();
       expect(find.text(answer), findsNothing);
+    });
+  });
+
+  group('site and room forms', () {
+    test('the site code is suggested from its name', () {
+      expect(siteCodeFrom('Sede Barranco'), 'sede-barranco');
+      expect(siteCodeFrom('  Ñuñoa Café #2 '), 'nunoa-cafe-2');
+    });
+
+    testWidgets('the people stepper stays between 1 and 500', (tester) async {
+      var people = 1;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, setState) => PeopleStepper(
+              value: people,
+              onChanged: (value) => setState(() => people = value),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('1 person'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('people-minus')));
+      await tester.pump();
+      expect(people, 1);
+
+      await tester.tap(find.byKey(const ValueKey('people-plus')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('people-plus')));
+      await tester.pump();
+      expect(people, 3);
+      expect(find.text('3 people'), findsOneWidget);
+    });
+
+    testWidgets('a confirmation returns true only when confirmed', (
+      tester,
+    ) async {
+      bool? result;
+      await tester.pumpWidget(
+        _host(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showZenConfirm(
+                context,
+                title: 'Delete Room A?',
+                message: 'Message',
+                confirmLabel: 'Delete room',
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(result, isFalse);
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm-action')));
+      await tester.pumpAndSettle();
+      expect(result, isTrue);
+    });
+  });
+
+  group('sign-in fields', () {
+    test('the email is checked before calling the API', () {
+      expect(emailProblem(''), 'Enter your email.');
+      expect(emailProblem('paulu@gmail'), startsWith('Enter a valid email'));
+      expect(
+        emailProblem('paulu gmail.com'),
+        startsWith('Enter a valid email'),
+      );
+      expect(emailProblem(' paulu@gmail.com '), isNull);
+    });
+
+    test('the field errors have a Spanish translation', () {
+      for (final key in [
+        'Enter your email.',
+        'Enter a valid email, for example name@mail.com.',
+        'Enter your password.',
+        'Enter your first name.',
+        'Enter your last name.',
+        'An account with this email already exists.',
+      ]) {
+        expect(translate(AppLanguage.spanish, key), isNot(key));
+      }
     });
   });
 }
