@@ -587,4 +587,17 @@ const _enToEs = <String, String>{
   'Save changes': 'Guardar cambios',
   'Create room': 'Crear sala',
   'e.g. Focus room 2': 'p. ej. Sala de enfoque 2',
+  // Errores de inicio de sesión y registro.
+  'Enter your email.':
+      'Escribe tu correo.',
+  'Enter a valid email, for example name@mail.com.':
+      'Escribe un correo válido, por ejemplo nombre@correo.com.',
+  'Enter your password.':
+      'Escribe tu contraseña.',
+  'Enter your first name.':
+      'Escribe tu nombre.',
+  'Enter your last name.':
+      'Escribe tu apellido.',
+  'An account with this email already exists.':
+      'Ya existe una cuenta con este correo.',
 };
