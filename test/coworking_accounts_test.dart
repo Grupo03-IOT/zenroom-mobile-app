@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_features.dart';
+import 'package:zenroom/app/screens/auth_screen.dart';
 import 'package:zenroom/app/screens/help_screen.dart';
 import 'package:zenroom/app/screens/member_screens.dart';
 import 'package:zenroom/app/widgets/zen_form_sheet.dart';
@@ -222,6 +223,31 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('confirm-action')));
       await tester.pumpAndSettle();
       expect(result, isTrue);
+    });
+  });
+
+  group('sign-in fields', () {
+    test('the email is checked before calling the API', () {
+      expect(emailProblem(''), 'Enter your email.');
+      expect(emailProblem('paulu@gmail'), startsWith('Enter a valid email'));
+      expect(
+        emailProblem('paulu gmail.com'),
+        startsWith('Enter a valid email'),
+      );
+      expect(emailProblem(' paulu@gmail.com '), isNull);
+    });
+
+    test('the field errors have a Spanish translation', () {
+      for (final key in [
+        'Enter your email.',
+        'Enter a valid email, for example name@mail.com.',
+        'Enter your password.',
+        'Enter your first name.',
+        'Enter your last name.',
+        'An account with this email already exists.',
+      ]) {
+        expect(translate(AppLanguage.spanish, key), isNot(key));
+      }
     });
   });
 }

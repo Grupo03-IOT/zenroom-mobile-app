@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/l10n/zenroom_i18n.dart';
+import '../../core/network/cloud_client.dart';
 import '../../core/theme/zenroom_theme.dart';
 import '../../features/identity/domain/session.dart';
 import '../app_controller.dart';
@@ -24,6 +25,12 @@ class _AuthScreenState extends State<AuthScreen> {
   bool busy = false;
   UserRole demoRole = UserRole.member;
 
+  /// Errores bajo cada campo (claves traducibles); se borran al escribir.
+  String? emailError, passwordError;
+
+  /// Error que no es de un campo: cuenta desactivada o sin conexión.
+  String? formError;
+
   @override
   void initState() {
     super.initState();
@@ -44,10 +51,13 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> submit() async {
-    if (!AppConfig.demoMode &&
-        (email.text.trim().isEmpty || password.text.isEmpty)) {
-      showNotice(context, 'Ingresa tu correo y contraseña.');
-      return;
+    if (!AppConfig.demoMode) {
+      setState(() {
+        emailError = emailProblem(email.text);
+        passwordError = password.text.isEmpty ? 'Enter your password.' : null;
+        formError = null;
+      });
+      if (emailError != null || passwordError != null) return;
     }
     setState(() => busy = true);
     try {
@@ -56,11 +66,29 @@ class _AuthScreenState extends State<AuthScreen> {
         password.text,
         demoRole: demoRole,
       );
+    } on CloudException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (error.message == invalidCredentialsMessage) {
+          // Correo o contraseña incorrectos: los dos campos en rojo.
+          emailError = '';
+          passwordError = invalidCredentialsMessage;
+        } else {
+          formError = error.message;
+        }
+      });
     } catch (error) {
-      if (mounted) showNotice(context, error.toString());
+      if (mounted) setState(() => formError = error.toString());
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  void _clearErrors() {
+    if (emailError == null && passwordError == null && formError == null) {
+      return;
+    }
+    setState(() => emailError = passwordError = formError = null);
   }
 
   Future<void> openSignUp() async {
@@ -91,34 +119,45 @@ class _AuthScreenState extends State<AuthScreen> {
           const SizedBox(height: 22),
           const _AuthLabel('Email address'),
           TextField(
+            key: const ValueKey('login-email'),
             controller: email,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            decoration: _inputDecoration('you@email.com'),
+            onChanged: (_) => _clearErrors(),
+            decoration: _inputDecoration(
+              'you@email.com',
+              error: _errorText(context, emailError),
+            ),
           ),
           const SizedBox(height: 15),
           const _AuthLabel('Password'),
           TextField(
+            key: const ValueKey('login-password'),
             controller: password,
             obscureText: obscured,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => submit(),
-            decoration: _inputDecoration('••••••••').copyWith(
-              suffixIcon: IconButton(
-                tooltip: tr(
-                  context,
-                  obscured ? 'Show password' : 'Hide password',
+            onChanged: (_) => _clearErrors(),
+            decoration:
+                _inputDecoration(
+                  '••••••••',
+                  error: _errorText(context, passwordError),
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    tooltip: tr(
+                      context,
+                      obscured ? 'Show password' : 'Hide password',
+                    ),
+                    onPressed: () => setState(() => obscured = !obscured),
+                    icon: Icon(
+                      obscured
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: ZenColors.muted,
+                    ),
+                  ),
                 ),
-                onPressed: () => setState(() => obscured = !obscured),
-                icon: Icon(
-                  obscured
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
-                  color: ZenColors.muted,
-                ),
-              ),
-            ),
           ),
           if (AppConfig.demoMode) ...[
             const SizedBox(height: 15),
@@ -139,6 +178,10 @@ class _AuthScreenState extends State<AuthScreen> {
               onChanged: (value) =>
                   setState(() => demoRole = value ?? UserRole.member),
             ),
+          ],
+          if (formError != null) ...[
+            const SizedBox(height: 15),
+            _AuthErrorBanner(formError!),
           ],
           const SizedBox(height: 22),
           _AuthPrimaryButton(
@@ -176,6 +219,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool adminRequested = false;
   bool obscured = true;
   bool busy = false;
+  String? firstNameError, lastNameError, emailError, passwordError, formError;
 
   @override
   void dispose() {
@@ -187,11 +231,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> submit() async {
-    if (firstName.text.trim().isEmpty ||
-        lastName.text.trim().isEmpty ||
-        email.text.trim().isEmpty ||
-        password.text.length < 8) {
-      showNotice(context, 'Completa los campos y usa al menos 8 caracteres.');
+    setState(() {
+      firstNameError = firstName.text.trim().isEmpty
+          ? 'Enter your first name.'
+          : null;
+      lastNameError = lastName.text.trim().isEmpty
+          ? 'Enter your last name.'
+          : null;
+      emailError = emailProblem(email.text);
+      passwordError = password.text.length < 8
+          ? 'Use at least 8 characters.'
+          : null;
+      formError = null;
+    });
+    if (firstNameError != null ||
+        lastNameError != null ||
+        emailError != null ||
+        passwordError != null) {
       return;
     }
     setState(() => busy = true);
@@ -215,12 +271,26 @@ class _SignUpScreenState extends State<SignUpScreen> {
           adminRequested ? UserRole.admin : UserRole.member,
         );
       }
+    } on CloudException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (error.statusCode == 409) {
+          emailError = 'An account with this email already exists.';
+        } else {
+          formError = error.message;
+        }
+      });
     } catch (error) {
-      if (mounted) showNotice(context, error.toString());
+      if (mounted) setState(() => formError = error.toString());
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
+
+  void _clear(void Function() reset) => setState(() {
+    reset();
+    formError = null;
+  });
 
   @override
   Widget build(BuildContext context) => _AuthShell(
@@ -243,7 +313,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
             controller: firstName,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
-            decoration: _inputDecoration(tr(context, 'Your first name')),
+            onChanged: (_) => _clear(() => firstNameError = null),
+            decoration: _inputDecoration(
+              tr(context, 'Your first name'),
+              error: _errorText(context, firstNameError),
+            ),
           ),
           const SizedBox(height: 14),
           const _AuthLabel('Last name'),
@@ -251,7 +325,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
             controller: lastName,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
-            decoration: _inputDecoration(tr(context, 'Your last name')),
+            onChanged: (_) => _clear(() => lastNameError = null),
+            decoration: _inputDecoration(
+              tr(context, 'Your last name'),
+              error: _errorText(context, lastNameError),
+            ),
           ),
           const SizedBox(height: 14),
           const _AuthLabel('Email address'),
@@ -259,7 +337,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
             controller: email,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            decoration: _inputDecoration('you@email.com'),
+            onChanged: (_) => _clear(() => emailError = null),
+            decoration: _inputDecoration(
+              'you@email.com',
+              error: _errorText(context, emailError),
+            ),
           ),
           const SizedBox(height: 14),
           const _AuthLabel('Password'),
@@ -268,23 +350,35 @@ class _SignUpScreenState extends State<SignUpScreen> {
             obscureText: obscured,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => submit(),
-            decoration: _inputDecoration('••••••••').copyWith(
-              suffixIcon: IconButton(
-                tooltip: tr(
-                  context,
-                  obscured ? 'Show password' : 'Hide password',
+            onChanged: (_) => _clear(() => passwordError = null),
+            decoration:
+                _inputDecoration(
+                  '••••••••',
+                  error: _errorText(context, passwordError),
+                  helper: passwordError == null
+                      ? tr(context, 'Use at least 8 characters.')
+                      : null,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    tooltip: tr(
+                      context,
+                      obscured ? 'Show password' : 'Hide password',
+                    ),
+                    onPressed: () => setState(() => obscured = !obscured),
+                    icon: Icon(
+                      obscured
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 20,
+                      color: ZenColors.muted,
+                    ),
+                  ),
                 ),
-                onPressed: () => setState(() => obscured = !obscured),
-                icon: Icon(
-                  obscured
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 20,
-                  color: ZenColors.muted,
-                ),
-              ),
-            ),
           ),
+          if (formError != null) ...[
+            const SizedBox(height: 14),
+            _AuthErrorBanner(formError!),
+          ],
           const SizedBox(height: 15),
           _AdminRoleSwitch(
             value: adminRequested,
@@ -312,8 +406,42 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
 const _fieldTextStyle = TextStyle(fontSize: 14, color: ZenColors.navy);
 
-InputDecoration _inputDecoration(String hint) => InputDecoration(
+/// Clave traducible del problema del correo, o null si es válido.
+String? emailProblem(String value) {
+  final text = value.trim();
+  if (text.isEmpty) return 'Enter your email.';
+  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) {
+    return 'Enter a valid email, for example name@mail.com.';
+  }
+  return null;
+}
+
+/// Texto de error traducido. Una cadena vacía marca el campo en rojo sin texto.
+String? _errorText(BuildContext context, String? error) =>
+    error == null ? null : (error.isEmpty ? '' : tr(context, error));
+
+const _errorBorder = OutlineInputBorder(
+  borderRadius: BorderRadius.all(Radius.circular(7)),
+  borderSide: BorderSide(color: ZenColors.red, width: 1.5),
+);
+
+InputDecoration _inputDecoration(
+  String hint, {
+  String? error,
+  String? helper,
+}) => InputDecoration(
   hintText: hint,
+  errorText: error,
+  errorMaxLines: 2,
+  helperText: helper,
+  helperStyle: const TextStyle(color: ZenColors.muted, fontSize: 11),
+  errorStyle: TextStyle(
+    color: ZenColors.red,
+    fontSize: 12,
+    height: error == '' ? 0 : null,
+  ),
+  errorBorder: _errorBorder,
+  focusedErrorBorder: _errorBorder,
   hintStyle: const TextStyle(color: Color(0xFF8E9AA4), fontSize: 13),
   filled: true,
   fillColor: Colors.white,
@@ -785,4 +913,34 @@ class _AuthBackground extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Aviso en rojo dentro del formulario para errores que no son de un campo.
+class _AuthErrorBanner extends StatelessWidget {
+  const _AuthErrorBanner(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('auth-error'),
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: ZenColors.paleRed,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: const Color(0xFFF3C4C2)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.error_outline, size: 18, color: ZenColors.red),
+        const SizedBox(width: 8),
+        Expanded(
+          child: LText(
+            message,
+            style: const TextStyle(color: ZenColors.red, fontSize: 13),
+          ),
+        ),
+      ],
+    ),
+  );
 }
