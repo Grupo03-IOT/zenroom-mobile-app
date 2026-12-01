@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/config/app_config.dart';
+import '../../core/network/cloud_client.dart';
 import '../../core/l10n/zenroom_i18n.dart';
 import '../../core/theme/zenroom_theme.dart';
 import '../../features/alerting/domain/threshold.dart' as alerting;
 import '../../features/monitoring/domain/discomfort_report.dart';
+import '../../features/monitoring/domain/monitoring_repository.dart';
 import '../../features/monitoring/domain/room.dart';
 import '../app_controller.dart';
 import '../widgets/zen_widgets.dart';
@@ -22,7 +24,6 @@ class AdminFeatureScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = switch (title) {
       'Sites & rooms' => SitesRoomsContent(controller: controller),
-      'Room types' => RoomTypesContent(controller: controller),
       'Thresholds' => ThresholdsContent(controller: controller),
       'Edge credentials' => CredentialsContent(controller: controller),
       'Insights' => InsightsContent(controller: controller),
@@ -61,15 +62,27 @@ class SitesRoomsContent extends StatefulWidget {
   State<SitesRoomsContent> createState() => _SitesRoomsContentState();
 }
 
+/// Personas cuando la sala está ocupada: vacío equivale a 1; fuera de 1-500 es inválido.
+int? parseCapacity(String text) {
+  final value = text.trim();
+  if (value.isEmpty) return 1;
+  final number = int.tryParse(value);
+  if (number == null || number < 1 || number > 500) return null;
+  return number;
+}
+
 class _SitesRoomsContentState extends State<SitesRoomsContent> {
+  bool busy = false;
+
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
+    final rooms = c.visibleRooms;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const LText(
-          'Register your sites and classify each room by its use.',
+          'Register your sites and rooms',
           style: TextStyle(color: ZenColors.muted),
         ),
         const SizedBox(height: 14),
@@ -97,43 +110,29 @@ class _SitesRoomsContentState extends State<SitesRoomsContent> {
           runSpacing: 8,
           children: [
             OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      AdminFeatureScreen(controller: c, title: 'Room types'),
-                ),
-              ),
-              icon: const Icon(Icons.tune, size: 16),
-              label: const LText('Room types'),
-            ),
-            OutlinedButton.icon(
               onPressed: () => _addSite(context),
               icon: const Icon(Icons.add, size: 16),
               label: const LText('Add site'),
             ),
             ElevatedButton.icon(
-              onPressed: () => showUnavailable(context, 'Manual room creation'),
+              key: const ValueKey('add-room'),
+              onPressed: c.sites.isEmpty || busy
+                  ? null
+                  : () => _addRoom(context),
               icon: const Icon(Icons.add, size: 16),
               label: const LText('Add room'),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        if (c.rooms.any((room) => !room.classified))
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: ZenColors.paleAmber,
-              borderRadius: BorderRadius.circular(8),
-            ),
+        if (rooms.isEmpty)
+          const ZenCard(
             child: LText(
-              '${c.rooms.where((room) => !room.classified).length} rooms have no type yet, so no thresholds apply to them.',
-              style: const TextStyle(color: ZenColors.amber, fontSize: 12),
+              'This site has no rooms yet.',
+              style: TextStyle(color: ZenColors.muted),
             ),
           ),
-        const SizedBox(height: 12),
-        ...c.rooms.map(
+        ...rooms.map(
           (room) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: ZenCard(
@@ -146,22 +145,16 @@ class _SitesRoomsContentState extends State<SitesRoomsContent> {
                   ),
                   const SizedBox(height: 8),
                   _pair('Code', room.code),
-                  _pair('Floor', room.floor),
-                  _pair('Capacity', room.capacity?.toString() ?? '—'),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const LText(
-                        'Classification',
-                        style: TextStyle(color: ZenColors.muted, fontSize: 12),
-                      ),
-                      room.classified
-                          ? const StatusPill(RoomStatus.optimal, compact: true)
-                          : TextButton(
-                              onPressed: () => _classify(context, room),
-                              child: const LText('Classify room'),
-                            ),
-                    ],
+                  _pair('Floor', room.floor.isEmpty ? '—' : room.floor),
+                  _pair('People when occupied', '${room.capacity ?? 1}'),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: ValueKey('edit-room-${room.id}'),
+                      onPressed: busy ? null : () => _editRoom(context, room),
+                      icon: const Icon(Icons.edit_outlined, size: 17),
+                      label: const LText('Edit room'),
+                    ),
                   ),
                 ],
               ),
@@ -170,6 +163,15 @@ class _SitesRoomsContentState extends State<SitesRoomsContent> {
         ),
       ],
     );
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> _addSite(BuildContext context) async {
@@ -211,8 +213,9 @@ class _SitesRoomsContentState extends State<SitesRoomsContent> {
         ],
       ),
     );
-    if (save != true || code.text.trim().isEmpty || name.text.trim().isEmpty)
+    if (save != true || code.text.trim().isEmpty || name.text.trim().isEmpty) {
       return;
+    }
     try {
       await widget.controller.monitoring.createSite(widget.controller.token, {
         'code': code.text.trim(),
@@ -221,194 +224,229 @@ class _SitesRoomsContentState extends State<SitesRoomsContent> {
         'timezone': 'America/Lima',
       });
       await widget.controller.refresh();
-      if (context.mounted) showNotice(context, 'Site saved.');
+      if (context.mounted) showNotice(context, 'Site created.');
     } catch (error) {
       if (context.mounted) showNotice(context, error.toString());
     }
   }
 
-  Future<void> _classify(BuildContext context, Room room) async {
-    final site = widget.controller.selectedSite;
-    if (site == null) return;
-    try {
-      final types = await widget.controller.monitoring.roomTypes(
-        widget.controller.token,
-        site.id,
-      );
-      if (!context.mounted) return;
-      if (types.isEmpty) {
-        showNotice(context, 'Create a room type first.');
-        return;
-      }
-      final typeId = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => SimpleDialog(
-          title: LText('Classify ${room.name}'),
-          children: types
-              .map(
-                (type) => SimpleDialogOption(
-                  onPressed: () => Navigator.pop(dialogContext, type.id),
-                  child: LText(type.name),
-                ),
-              )
-              .toList(),
-        ),
-      );
-      if (typeId == null) return;
-      await widget.controller.monitoring.classifyRoom(
-        widget.controller.token,
-        room.id,
-        typeId,
-      );
-      await widget.controller.refresh();
-      if (context.mounted) showNotice(context, 'Room classified.');
-    } catch (error) {
-      if (context.mounted) showNotice(context, error.toString());
-    }
-  }
-}
-
-class RoomTypesContent extends StatefulWidget {
-  const RoomTypesContent({super.key, required this.controller});
-  final AppController controller;
-  @override
-  State<RoomTypesContent> createState() => _RoomTypesContentState();
-}
-
-class _RoomTypesContentState extends State<RoomTypesContent> {
-  final code = TextEditingController(), name = TextEditingController();
-  late Future<List<RoomType>> types;
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  void _load() {
-    types = widget.controller.selectedSite == null
-        ? Future.value([])
-        : widget.controller.monitoring.roomTypes(
-            widget.controller.token,
-            widget.controller.selectedSite!.id,
-          );
-  }
-
-  @override
-  void dispose() {
-    code.dispose();
-    name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _add() async {
-    final site = widget.controller.selectedSite;
-    if (site == null || code.text.trim().isEmpty || name.text.trim().isEmpty) {
-      showNotice(context, 'Choose a site and complete both fields.');
-      return;
-    }
-    try {
-      await widget.controller.monitoring.createRoomType(
-        widget.controller.token,
-        site.id,
-        {
-          'code': code.text.trim(),
-          'displayName': name.text.trim(),
-          'description': '',
-        },
-      );
-      code.clear();
-      name.clear();
-      setState(_load);
-      if (mounted) showNotice(context, 'Room type saved.');
-    } catch (error) {
-      if (mounted) showNotice(context, error.toString());
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const LText(
-        'Each type groups rooms with the same use and thresholds.',
-        style: TextStyle(color: ZenColors.muted),
-      ),
-      const SizedBox(height: 14),
-      FutureBuilder<List<RoomType>>(
-        future: types,
-        builder: (context, snapshot) {
-          if (snapshot.hasError)
-            return ZenCard(child: LText(snapshot.error.toString()));
-          if (!snapshot.hasData)
-            return const Center(child: CircularProgressIndicator());
-          return Column(
-            children: snapshot.data!
-                .map(
-                  (type) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ZenCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          LText(
-                            type.name,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          _pair('Code', type.code),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ThresholdEditorScreen(
-                                    controller: widget.controller,
-                                    type: type,
-                                  ),
-                                ),
-                              ),
-                              icon: const Icon(Icons.tune, size: 17),
-                              label: const LText('Thresholds'),
-                            ),
-                          ),
-                        ],
+  Future<void> _addRoom(BuildContext context) async {
+    final c = widget.controller;
+    var siteId = c.selectedSite?.id ?? c.sites.first.id;
+    final name = TextEditingController(), people = TextEditingController();
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: const LText('Add room'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: siteId,
+                decoration: InputDecoration(labelText: tr(context, 'Site')),
+                items: c.sites
+                    .map(
+                      (site) => DropdownMenuItem(
+                        value: site.id,
+                        child: LText(site.name),
                       ),
-                    ),
-                  ),
-                )
-                .toList(),
-          );
-        },
-      ),
-      ZenCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ZenSectionTitle('Add room type'),
-            const LText(
-              'New types can have comfort thresholds.',
-              style: TextStyle(color: ZenColors.muted),
+                    )
+                    .toList(),
+                onChanged: (value) => setDialog(() => siteId = value ?? siteId),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('new-room-name'),
+                controller: name,
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Room name'),
+                ),
+              ),
+              TextField(
+                controller: people,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: tr(context, 'People when occupied (1-500)'),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const LText(
+                'Leave empty to use 1 person.',
+                style: TextStyle(color: ZenColors.muted, fontSize: 12),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const LText('Cancel'),
             ),
-            const SizedBox(height: 12),
-            const FormLabel('Code'),
-            TextField(
-              controller: code,
-              decoration: const InputDecoration(hintText: 'e.g. phone-booth'),
+            TextButton(
+              key: const ValueKey('save-new-room'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const LText('Add room'),
             ),
-            const SizedBox(height: 12),
-            const FormLabel('Display name'),
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(hintText: 'e.g. Phone booth'),
-            ),
-            const SizedBox(height: 14),
-            ElevatedButton(onPressed: _add, child: const LText('Add type')),
           ],
         ),
       ),
-    ],
-  );
+    );
+    if (save != true || !context.mounted) return;
+    final capacity = parseCapacity(people.text);
+    if (name.text.trim().isEmpty) {
+      showNotice(context, 'Enter the room name.');
+      return;
+    }
+    if (capacity == null) {
+      showNotice(context, 'Enter a whole number between 1 and 500.');
+      return;
+    }
+    await _run(() async {
+      try {
+        final room = await c.createRoom(
+          siteId: siteId,
+          name: name.text.trim(),
+          capacity: capacity,
+        );
+        final site = c.sites.where((item) => item.id == room.siteId);
+        if (site.isNotEmpty) c.selectSite(site.first);
+        if (context.mounted) showNotice(context, 'Room created.');
+      } on CloudException catch (error) {
+        if (context.mounted) {
+          showNotice(
+            context,
+            error.code == 'MONITORING_ROOM_NAME_DUPLICATED'
+                ? 'A room with this name already exists in this site.'
+                : error.message,
+          );
+        }
+      } catch (error) {
+        if (context.mounted) showNotice(context, error.toString());
+      }
+    });
+  }
+
+  Future<void> _editRoom(BuildContext context, Room room) async {
+    final people = TextEditingController(text: '${room.capacity ?? 1}');
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const LText('Edit room'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LText(room.name, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('room-capacity'),
+              controller: people,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: tr(context, 'People when occupied (1-500)'),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const LText(
+              'Leave empty to use 1 person.',
+              style: TextStyle(color: ZenColors.muted, fontSize: 12),
+            ),
+            const SizedBox(height: 14),
+            TextButton.icon(
+              key: const ValueKey('delete-room'),
+              style: TextButton.styleFrom(foregroundColor: ZenColors.red),
+              onPressed: () => Navigator.pop(dialogContext, 'delete'),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: const LText('Delete room'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const LText('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'save'),
+            child: const LText('Save'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted) return;
+    if (action == 'delete') return _confirmDelete(context, room);
+    if (action != 'save') return;
+    final capacity = parseCapacity(people.text);
+    if (capacity == null) {
+      showNotice(context, 'Enter a whole number between 1 and 500.');
+      return;
+    }
+    await _run(() async {
+      try {
+        await widget.controller.updateRoomCapacity(room.id, capacity);
+        if (context.mounted) showNotice(context, 'People saved.');
+      } catch (error) {
+        if (context.mounted) showNotice(context, error.toString());
+      }
+    });
+  }
+
+  Future<void> _confirmDelete(BuildContext context, Room room) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${tr(context, 'Delete room')} ${room.name}?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const LText(
+              'The room disappears from the site together with its devices. Its history of readings, alerts and reports is kept, and you can register the devices again in another room with the same code.',
+              style: TextStyle(color: ZenColors.muted),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: ZenColors.paleAmber,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const LText(
+                'If a device keeps sending data with this room code, the room will be created again automatically.',
+                style: TextStyle(color: ZenColors.amber, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const LText('Cancel'),
+          ),
+          TextButton(
+            key: const ValueKey('confirm-delete-room'),
+            style: TextButton.styleFrom(foregroundColor: ZenColors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const LText('Delete room'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await _run(() async {
+      try {
+        await widget.controller.deleteRoom(room.id);
+        if (context.mounted) {
+          showNotice(context, '${room.name}: ${tr(context, 'room deleted.')}');
+        }
+      } catch (_) {
+        if (context.mounted) showNotice(context, 'Could not delete the room');
+      }
+    });
+  }
 }
 
 class ThresholdsContent extends StatefulWidget {
@@ -418,16 +456,20 @@ class ThresholdsContent extends StatefulWidget {
   State<ThresholdsContent> createState() => _ThresholdsContentState();
 }
 
+/// Umbrales del local: sin pestañas por tipo. Todas las salas usan el tipo
+/// interno del local, que se crea si aún no existe.
 class _ThresholdsContentState extends State<ThresholdsContent> {
-  late Future<List<RoomType>> types;
+  late Future<RoomType?> type;
   @override
   void initState() {
     super.initState();
-    types = widget.controller.selectedSite == null
-        ? Future.value([])
-        : widget.controller.monitoring.roomTypes(
+    final site = widget.controller.selectedSite;
+    type = site == null
+        ? Future.value(null)
+        : ensureDefaultRoomType(
+            widget.controller.monitoring,
             widget.controller.token,
-            widget.controller.selectedSite!.id,
+            site.id,
           );
   }
 
@@ -440,42 +482,23 @@ class _ThresholdsContentState extends State<ThresholdsContent> {
         style: TextStyle(color: ZenColors.muted),
       ),
       const SizedBox(height: 14),
-      FutureBuilder<List<RoomType>>(
-        future: types,
+      FutureBuilder<RoomType?>(
+        future: type,
         builder: (context, snapshot) {
-          if (snapshot.hasError)
+          if (snapshot.hasError) {
             return ZenCard(child: LText(snapshot.error.toString()));
-          if (!snapshot.hasData) return const CircularProgressIndicator();
-          if (snapshot.data!.isEmpty)
-            return const ZenCard(child: LText('Create a room type first.'));
-          return Column(
-            children: snapshot.data!
-                .map(
-                  (type) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: ZenCard(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ThresholdEditorScreen(
-                            controller: widget.controller,
-                            type: type,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(child: LText(type.name)),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: ZenColors.muted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
+          }
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.data == null) {
+            return const ZenCard(
+              child: LText('Create a site before saving thresholds.'),
+            );
+          }
+          return ThresholdEditor(
+            controller: widget.controller,
+            type: snapshot.data!,
           );
         },
       ),
@@ -483,8 +506,8 @@ class _ThresholdsContentState extends State<ThresholdsContent> {
   );
 }
 
-class ThresholdEditorScreen extends StatefulWidget {
-  const ThresholdEditorScreen({
+class ThresholdEditor extends StatefulWidget {
+  const ThresholdEditor({
     super.key,
     required this.controller,
     required this.type,
@@ -492,10 +515,10 @@ class ThresholdEditorScreen extends StatefulWidget {
   final AppController controller;
   final RoomType type;
   @override
-  State<ThresholdEditorScreen> createState() => _ThresholdEditorScreenState();
+  State<ThresholdEditor> createState() => _ThresholdEditorState();
 }
 
-class _ThresholdEditorScreenState extends State<ThresholdEditorScreen> {
+class _ThresholdEditorState extends State<ThresholdEditor> {
   final rows = <String, List<TextEditingController>>{};
   bool busy = false;
   @override
@@ -595,68 +618,42 @@ class _ThresholdEditorScreenState extends State<ThresholdEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    bottomNavigationBar: ZenBottomNav(controller: widget.controller),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: ListView(
-            children: [
-              ScreenHeader(
-                title: 'Comfort thresholds',
-                back: () => Navigator.pop(context),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LText(
-                      widget.type.name,
-                      style: const TextStyle(color: ZenColors.muted),
-                    ),
-                    const SizedBox(height: 14),
-                    ...rows.entries.map(
-                      (entry) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: ZenCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ZenSectionTitle(switch (entry.key) {
-                                'laeq' => 'Noise (LAeq)',
-                                'l10' => 'Peaks (L10)',
-                                _ => 'Discomfort (PPD)',
-                              }),
-                              _pair('Unit', entry.key == 'ppd' ? '%' : 'dB(A)'),
-                              _number('Warning', entry.value[0]),
-                              _number('Critical', entry.value[1]),
-                              _number('Sustained (min)', entry.value[2]),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    ElevatedButton(
-                      onPressed: busy ? null : _save,
-                      child: LText(busy ? 'Saving…' : 'Save thresholds'),
-                    ),
-                    const SizedBox(height: 14),
-                    const ZenCard(
-                      child: LText(
-                        'Edge devices download new values so alerts continue working without internet.',
-                        style: TextStyle(color: ZenColors.muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ...rows.entries.map(
+        (entry) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ZenCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ZenSectionTitle(switch (entry.key) {
+                  'laeq' => 'Noise (LAeq)',
+                  'l10' => 'Peaks (L10)',
+                  _ => 'Discomfort (PPD)',
+                }),
+                _pair('Unit', entry.key == 'ppd' ? '%' : 'dB(A)'),
+                _number('Warning', entry.value[0]),
+                _number('Critical', entry.value[1]),
+                _number('Sustained (min)', entry.value[2]),
+              ],
+            ),
           ),
         ),
       ),
-    ),
+      ElevatedButton(
+        onPressed: busy ? null : _save,
+        child: LText(busy ? 'Saving…' : 'Save thresholds'),
+      ),
+      const SizedBox(height: 14),
+      const ZenCard(
+        child: LText(
+          'Edge devices download new values so alerts continue working without internet.',
+          style: TextStyle(color: ZenColors.muted),
+        ),
+      ),
+    ],
   );
   Widget _number(String label, TextEditingController controller) => Padding(
     padding: const EdgeInsets.only(top: 8),
@@ -716,6 +713,9 @@ class CredentialsContent extends StatefulWidget {
 class _CredentialsContentState extends State<CredentialsContent> {
   final code = TextEditingController();
   bool busy = false;
+
+  /// Local al que queda atada la nueva credencial.
+  String? siteId;
   @override
   void dispose() {
     code.dispose();
@@ -727,6 +727,15 @@ class _CredentialsContentState extends State<CredentialsContent> {
       showNotice(context, 'Enter a node name.');
       return;
     }
+    final sites = widget.controller.sites;
+    if (sites.isEmpty) {
+      showNotice(context, 'Create a site first');
+      return;
+    }
+    final site = sites.firstWhere(
+      (item) => item.id == (siteId ?? widget.controller.selectedSite?.id),
+      orElse: () => sites.first,
+    );
     setState(() => busy = true);
     try {
       final key = AppConfig.demoMode
@@ -734,6 +743,7 @@ class _CredentialsContentState extends State<CredentialsContent> {
           : await widget.controller.identity.createEdgeCredential(
               widget.controller.token,
               code.text.trim(),
+              site.code,
             );
       if (!mounted) return;
       await showDialog<void>(
@@ -824,7 +834,35 @@ class _CredentialsContentState extends State<CredentialsContent> {
               ),
             ),
             const SizedBox(height: 12),
-            _pair('Site', widget.controller.selectedSite?.name ?? '—'),
+            if (widget.controller.sites.isEmpty)
+              const LText(
+                'Create a site first',
+                style: TextStyle(color: ZenColors.muted),
+              )
+            else ...[
+              DropdownButtonFormField<String>(
+                key: const ValueKey('credential-site'),
+                initialValue:
+                    siteId ??
+                    widget.controller.selectedSite?.id ??
+                    widget.controller.sites.first.id,
+                decoration: InputDecoration(labelText: tr(context, 'Site')),
+                items: widget.controller.sites
+                    .map(
+                      (site) => DropdownMenuItem(
+                        value: site.id,
+                        child: LText(site.name),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) => setState(() => siteId = value),
+              ),
+              const SizedBox(height: 6),
+              const LText(
+                'The Edge must use this site code',
+                style: TextStyle(color: ZenColors.muted, fontSize: 12),
+              ),
+            ],
             const SizedBox(height: 14),
             ElevatedButton.icon(
               onPressed: busy ? null : _create,
@@ -1065,7 +1103,11 @@ class _ReportsContentState extends State<ReportsContent> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 LText(
-                  _reportRoomName(widget.controller, item.roomId, item.roomCode),
+                  _reportRoomName(
+                    widget.controller,
+                    item.roomId,
+                    item.roomCode,
+                  ),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
@@ -1176,7 +1218,6 @@ class _ReportsContentState extends State<ReportsContent> {
   }
 }
 
-
 /// Lista cargada desde Cloud: carga, error y vacio resueltos en un solo sitio.
 class LiveList<T> extends StatefulWidget {
   const LiveList({
@@ -1267,7 +1308,8 @@ String _readingText(BuildContext context, ReportReading? reading) {
     if (reading.noise != null) '${reading.noise!.toStringAsFixed(1)} dB(A)',
     if (reading.temperature != null)
       '${reading.temperature!.toStringAsFixed(1)} °C',
-    if (reading.humidity != null) '${reading.humidity!.toStringAsFixed(0)} % ${spanish ? 'HR' : 'RH'}',
+    if (reading.humidity != null)
+      '${reading.humidity!.toStringAsFixed(0)} % ${spanish ? 'HR' : 'RH'}',
     if (reading.occupancy != null)
       '${tr(context, occupied ? 'Occupied' : 'Occupancy')} '
           '${reading.occupancy!.toStringAsFixed(0)} %',
@@ -1333,11 +1375,13 @@ class DiscomfortReportDetails extends StatelessWidget {
   );
 }
 
-String _when(dynamic value) =>
-    value == null ? 'Never reported' : value.toString().replaceFirst('T', ' ').split('.').first;
+String _when(dynamic value) => value == null
+    ? 'Never reported'
+    : value.toString().replaceFirst('T', ' ').split('.').first;
 
 Widget _liveDevices(AppController controller) => LiveList(
-  empty: 'No device has reported yet. Devices appear when their first reading arrives.',
+  empty:
+      'No device has reported yet. Devices appear when their first reading arrives.',
   load: () => controller.fleet.devices(controller.token),
   itemBuilder: (context, device, _) {
     final room = controller.rooms.where((r) => r.id == device['roomId']);
@@ -1376,18 +1420,32 @@ Widget _liveEdges(AppController controller) => LiveList(
 );
 
 Widget _liveMembers(AppController controller) => LiveList(
+  empty: 'No members yet.',
   load: () => controller.fleet.users(controller.token),
   itemBuilder: (context, user, reload) {
-    final roles = (user['roles'] as List? ?? const []).map((e) => '$e').toList();
-    final admin = roles.contains('ADMIN');
+    final roles = (user['roles'] as List? ?? const [])
+        .map((e) => '$e')
+        .toList();
+    final platform = roles.contains('PLATFORM_ADMIN');
+    final admin = platform || roles.contains('ADMIN');
     final active = user['active'] == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LText('${user['displayName']}', style: Theme.of(context).textTheme.titleMedium),
+        LText(
+          '${user['displayName']}',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         _pair('Email', '${user['email']}'),
-        _pair('Role', admin ? 'Admin' : 'Member'),
+        _pair(
+          'Role',
+          platform
+              ? 'Platform administrator'
+              : admin
+              ? 'Coworking administrator'
+              : 'Member',
+        ),
         _pair('Status', active ? 'Account active' : 'Account deactivated'),
         if (!admin)
           Align(
@@ -1421,8 +1479,17 @@ Widget _liveCredentials(AppController controller) => LiveList(
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LText('${item['code']}', style: Theme.of(context).textTheme.titleMedium),
+        LText(
+          '${item['code']}',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
+        _pair(
+          'Site',
+          item['siteCode'] == null
+              ? 'Any site (previous key)'
+              : '${item['siteCode']}',
+        ),
         _pair('Permissions', (item['scopes'] as List? ?? const []).join(', ')),
         _pair('Status', active ? 'Credential active' : 'Credential revoked'),
         if (active)
@@ -1431,7 +1498,10 @@ Widget _liveCredentials(AppController controller) => LiveList(
             child: TextButton(
               onPressed: () async {
                 try {
-                  await controller.fleet.revokeCredential(controller.token, '${item['id']}');
+                  await controller.fleet.revokeCredential(
+                    controller.token,
+                    '${item['id']}',
+                  );
                   reload();
                 } catch (error) {
                   if (context.mounted) showNotice(context, error.toString());
@@ -1455,6 +1525,11 @@ class DevicesContent extends StatelessWidget {
       const LText(
         'IoT devices of the site and their connection status.',
         style: TextStyle(color: ZenColors.muted),
+      ),
+      const SizedBox(height: 8),
+      const LText(
+        'Use the code the device reports (DEVICE_ID in the firmware or --device in the USB bridge). Its readings will go to the room you choose.',
+        style: TextStyle(color: ZenColors.muted, fontSize: 12),
       ),
       const SizedBox(height: 14),
       if (!AppConfig.demoMode)
@@ -1513,28 +1588,28 @@ class DevicesContent extends StatelessWidget {
             ),
       ],
       if (AppConfig.demoMode) ...[
-      const SizedBox(height: 14),
-      ZenCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ZenSectionTitle('Register device'),
-            const LText(
-              'The firmware code must match the code configured in the device.',
-              style: TextStyle(color: ZenColors.muted),
-            ),
-            const SizedBox(height: 12),
-            const TextField(
-              decoration: InputDecoration(hintText: 'e.g. esp32-sala-09'),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () => showUnavailable(context, 'Register device'),
-              child: const LText('Register device'),
-            ),
-          ],
+        const SizedBox(height: 14),
+        ZenCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ZenSectionTitle('Register device'),
+              const LText(
+                'The firmware code must match the code configured in the device.',
+                style: TextStyle(color: ZenColors.muted),
+              ),
+              const SizedBox(height: 12),
+              const TextField(
+                decoration: InputDecoration(hintText: 'e.g. esp32-sala-09'),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => showUnavailable(context, 'Register device'),
+                child: const LText('Register device'),
+              ),
+            ],
+          ),
         ),
-      ),
       ],
     ],
   );
@@ -1582,6 +1657,19 @@ class MembersContent extends StatelessWidget {
         'People of your coworking who can check rooms from the web or the mobile app.',
         style: TextStyle(color: ZenColors.muted),
       ),
+      const SizedBox(height: 10),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: ZenColors.paleBlue,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const LText(
+          'Members appear here when they press "Join this coworking" in one of your rooms.',
+          style: TextStyle(fontSize: 12, color: ZenColors.navy),
+        ),
+      ),
       const SizedBox(height: 14),
       if (!AppConfig.demoMode)
         _liveMembers(controller)
@@ -1605,37 +1693,6 @@ class MembersContent extends StatelessWidget {
             ],
           ),
         ),
-      if (AppConfig.demoMode) ...[
-      const SizedBox(height: 14),
-      ZenCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const ZenSectionTitle('Invite member'),
-            const LText(
-              'The member receives an email to create a password.',
-              style: TextStyle(color: ZenColors.muted),
-            ),
-            const SizedBox(height: 12),
-            const FormLabel('Email'),
-            const TextField(
-              decoration: InputDecoration(hintText: 'name@mail.com'),
-            ),
-            const SizedBox(height: 14),
-            ElevatedButton(
-              onPressed: () => showUnavailable(context, 'Member invitations'),
-              child: const LText('Send invitation'),
-            ),
-          ],
-        ),
-      ),
-      ] else ...[
-        const SizedBox(height: 14),
-        const LText(
-          'Invitations by email are not available yet: accounts are created with a password from the sign-up form.',
-          style: TextStyle(color: ZenColors.muted, fontSize: 12),
-        ),
-      ],
     ],
   );
 }
