@@ -138,7 +138,6 @@ class _CoworkingPickerSheetState extends State<CoworkingPickerSheet> {
                   child: TextField(
                     key: const ValueKey('coworking-search'),
                     controller: search,
-                    autofocus: c.sites.length > 6,
                     textInputAction: TextInputAction.search,
                     onChanged: (value) => setState(() => query = value),
                     decoration: InputDecoration(
