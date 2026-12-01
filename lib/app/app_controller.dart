@@ -149,9 +149,13 @@ class AppController extends ChangeNotifier {
         selectedSite = null;
       } else {
         final selectedId = selectedSite?.id;
+        // Sin una elección previa, el miembro empieza en un coworking al que se unió.
         selectedSite = sites.firstWhere(
           (site) => site.id == selectedId,
-          orElse: () => sites.first,
+          orElse: () => sites.firstWhere(
+            (site) => !admin && joinedSites.contains(site.id),
+            orElse: () => sites.first,
+          ),
         );
       }
     } catch (error) {

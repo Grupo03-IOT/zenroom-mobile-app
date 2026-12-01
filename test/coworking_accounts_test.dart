@@ -7,6 +7,7 @@ import 'package:zenroom/app/screens/admin_features.dart';
 import 'package:zenroom/app/screens/auth_screen.dart';
 import 'package:zenroom/app/screens/help_screen.dart';
 import 'package:zenroom/app/screens/member_screens.dart';
+import 'package:zenroom/app/widgets/coworking_picker.dart';
 import 'package:zenroom/app/widgets/zen_form_sheet.dart';
 import 'package:zenroom/core/l10n/zenroom_i18n.dart';
 import 'package:zenroom/features/identity/domain/session.dart';
@@ -248,6 +249,65 @@ void main() {
       ]) {
         expect(translate(AppLanguage.spanish, key), isNot(key));
       }
+    });
+  });
+
+  group('coworking picker', () {
+    const site = Site(
+      id: 's',
+      code: 'zen-miraflores',
+      name: 'ZenRoom Miraflores',
+      address: 'Av. Larco 123, Lima',
+    );
+
+    test('searches by name, address or code, ignoring case and accents', () {
+      expect(siteMatches(site, ''), isTrue);
+      expect(siteMatches(site, 'miraflores'), isTrue);
+      expect(siteMatches(site, 'LARCO lima'), isTrue);
+      expect(siteMatches(site, 'zen-mira'), isTrue);
+      expect(siteMatches(site, 'Mirafloreś'), isFalse);
+      expect(siteMatches(site, 'barranco'), isFalse);
+      expect(
+        siteMatches(
+          const Site(id: 'x', code: 'c', name: 'Café Ñuñoa'),
+          'cafe nunoa',
+        ),
+        isTrue,
+      );
+    });
+
+    test('a member starts on a coworking they joined', () async {
+      final controller = AppController();
+      await controller.signIn('', '');
+      final second = controller.sites[1];
+      await controller.toggleMembership(second.id);
+
+      controller.selectedSite = null;
+      await controller.refresh();
+      expect(controller.selectedSite?.id, second.id);
+    });
+
+    testWidgets('the picker lists joined coworkings first and filters', (
+      tester,
+    ) async {
+      final controller = AppController();
+      await tester.runAsync(() async {
+        await controller.signIn('', '');
+        await controller.toggleMembership(controller.sites[1].id);
+      });
+      await tester.pumpWidget(
+        _host(CoworkingPickerSheet(controller: controller)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Your coworkings'), findsOneWidget);
+      expect(find.text('All coworkings'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('coworking-search')),
+        'zzz',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('No coworking matches your search.'), findsOneWidget);
     });
   });
 }
