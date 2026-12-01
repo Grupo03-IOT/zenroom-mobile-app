@@ -4,7 +4,6 @@ import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_screens.dart';
 import 'package:zenroom/core/l10n/zenroom_i18n.dart';
 import 'package:zenroom/features/alerting/domain/alert.dart';
-import 'package:zenroom/features/alerting/domain/alert_repository.dart';
 import 'package:zenroom/features/alerting/infrastructure/demo_alert_repository.dart';
 import 'package:zenroom/features/identity/domain/session.dart';
 
