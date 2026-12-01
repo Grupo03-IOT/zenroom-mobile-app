@@ -502,10 +502,10 @@ const _enToEs = <String, String>{
   'People when occupied (1-500)': 'Personas cuando está ocupada (1-500)',
   'Platform administrator': 'Administrador de la plataforma',
   'Profile updated.': 'Perfil actualizado.',
-  'Register your sites and rooms': 'Registra tus locales y salas',
+  'Register your sites and rooms': 'Registra tus sedes y salas',
   'Room created.': 'Sala creada.',
   'Room name': 'Nombre de sala',
-  'Site created.': 'Local creado.',
+  'Site created.': 'Sede creada.',
   'The Edge must use this site code': 'El Edge debe usar este código de local',
   'The color compares the latest reading with the comfort thresholds of the site. Green (optimal): every value is below its warning level. Yellow (moderate): a value reached its warning level or the room has an open warning alert. Red (not recommended): a value reached its critical level or the room has an open critical alert. Grey (no data): the room has not reported in the last five minutes.':
       'El color compara la última lectura con los umbrales de confort del local. Verde (óptimo): todos los valores están por debajo de su nivel de advertencia. Amarillo (moderado): un valor alcanzó su nivel de advertencia o la sala tiene una alerta de advertencia abierta. Rojo (no recomendado): un valor alcanzó su nivel crítico o la sala tiene una alerta crítica abierta. Gris (sin datos): la sala no ha enviado datos en los últimos cinco minutos.',
@@ -517,10 +517,10 @@ const _enToEs = <String, String>{
       'El correo es tu usuario de acceso y no se puede cambiar.',
   'The passwords do not match.': 'Las contraseñas no coinciden.',
   'The room disappears from the site together with its devices. Its history of readings, alerts and reports is kept, and you can register the devices again in another room with the same code.':
-      'La sala desaparece del local junto con sus dispositivos. Se conserva su historial de lecturas, alertas y reportes, y puedes registrar los dispositivos otra vez en otra sala con el mismo código.',
+      'La sala desaparece de la sede junto con sus dispositivos. Se conserva su historial de lecturas, alertas y reportes, y puedes registrar los dispositivos otra vez en otra sala con el mismo código.',
   'This coworking has no rooms yet. Choose another site at the top.':
       'Este coworking aún no tiene salas. Elige otro local arriba.',
-  'This site has no rooms yet.': 'Este local aún no tiene salas.',
+  'This site has no rooms yet.': 'Esta sede aún no tiene salas.',
   'Use "Report discomfort", choose the room and describe what bothers you. The site team receives your report and can follow it up.':
       'Usa "Reportar incomodidad", elige la sala y describe qué te molesta. El equipo del local recibe tu reporte y puede darle seguimiento.',
   'Use at least 8 characters.': 'Usa al menos 8 caracteres.',
@@ -554,4 +554,55 @@ const _enToEs = <String, String>{
       'En Más → Credenciales del Edge, crea una clave para el nodo, elige su local y copia la clave en su configuración. La clave se muestra una sola vez.',
   'Each person creates an account from the sign-up screen and presses "Join this coworking" in one of your rooms. You can see them in Members and deactivate or reactivate their accounts there.':
       'Cada persona crea su cuenta desde la pantalla de registro y pulsa "Unirme a este coworking" en una de tus salas. Puedes verlas en Miembros y desactivar o reactivar sus cuentas desde allí.',
+  // Formularios de sedes y salas.
+  'Close': 'Cerrar',
+  'people': 'personas',
+  'Fewer people': 'Menos personas',
+  'More people': 'Más personas',
+  'Used to show how many people are in the room when it is occupied.':
+      'Sirve para mostrar cuántas personas hay en la sala cuando está ocupada.',
+  'Sites': 'Sedes',
+  'You have no sites yet': 'Aún no tienes sedes',
+  'Create your first site to register its rooms.':
+      'Crea tu primera sede para registrar sus salas.',
+  'Add a room or connect a device: rooms that a device reports for the first time are created automatically.':
+      'Agrega una sala o conecta un dispositivo: las salas que un dispositivo reporta por primera vez se crean solas.',
+  'Create site': 'Crear sede',
+  'A site is one of the locations of your coworking.':
+      'Una sede es uno de los locales de tu coworking.',
+  'Site name': 'Nombre de la sede',
+  'e.g. ZenRoom Miraflores': 'p. ej. ZenRoom Miraflores',
+  'Site code': 'Código de la sede',
+  'e.g. zenroom-miraflores': 'p. ej. zenroom-miraflores',
+  'The edge node uses this code to send the readings of this site.':
+      'El nodo Edge usa este código para enviar las lecturas de esta sede.',
+  'Address (optional)': 'Dirección (opcional)',
+  'e.g. Av. Larco 123, Miraflores': 'p. ej. Av. Larco 123, Miraflores',
+  'Enter the site name.': 'Escribe el nombre de la sede.',
+  'Enter the site code.': 'Escribe el código de la sede.',
+  'Use lowercase letters, numbers and hyphens only.':
+      'Usa solo minúsculas, números y guiones.',
+  'Rooms get the comfort thresholds of their site.':
+      'Las salas usan los umbrales de confort de su sede.',
+  'Save changes': 'Guardar cambios',
+  'Create room': 'Crear sala',
+  'e.g. Focus room 2': 'p. ej. Sala de enfoque 2',
+  // Errores de inicio de sesión y registro.
+  'Enter your email.':
+      'Escribe tu correo.',
+  'Enter a valid email, for example name@mail.com.':
+      'Escribe un correo válido, por ejemplo nombre@correo.com.',
+  'Enter your password.':
+      'Escribe tu contraseña.',
+  'Enter your first name.':
+      'Escribe tu nombre.',
+  'Enter your last name.':
+      'Escribe tu apellido.',
+  'An account with this email already exists.':
+      'Ya existe una cuenta con este correo.',
+  // Registro de administradores.
+  'You are creating an administrator account. You will register your coworking space and rooms after signing in.':
+      'Estás creando una cuenta de administrador. Registrarás tu coworking y sus salas después de iniciar sesión.',
+  'You are creating a member account.':
+      'Estás creando una cuenta de miembro.',
 };

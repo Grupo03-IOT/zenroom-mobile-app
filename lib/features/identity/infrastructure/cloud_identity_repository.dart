@@ -29,10 +29,15 @@ class CloudIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> signUp(String name, String email, String password) async {
+  Future<void> signUp(
+    String name,
+    String email,
+    String password, {
+    bool admin = false,
+  }) async {
     await client.request(
       'POST',
-      '/api/v1/users',
+      admin ? '/api/v1/auth/sign-up/admin' : '/api/v1/users',
       body: {'displayName': name, 'email': email, 'password': password},
     );
   }
