@@ -316,7 +316,8 @@ const _enToEs = <String, String>{
   'Account deactivated': 'Desactivada',
   'Credential active': 'Activa',
   'Credential revoked': 'Revocada',
-  'Invitations by email are not available yet: accounts are created with a password from the sign-up form.': 'Las invitaciones por correo aún no están disponibles: las cuentas se crean con contraseña desde el registro.',
+  'Invitations by email are not available yet: accounts are created with a password from the sign-up form.':
+      'Las invitaciones por correo aún no están disponibles: las cuentas se crean con contraseña desde el registro.',
   'Never reported': 'Nunca ha reportado',
   'Offline': 'Desconectado',
   'Last seen': 'Última conexión',
@@ -329,8 +330,10 @@ const _enToEs = <String, String>{
   'Admin': 'Administrador',
   'Deactivated': 'Desactivado',
   'Nothing to show yet.': 'Aún no hay nada que mostrar.',
-  'No device has reported yet. Devices appear when their first reading arrives.': 'Ningún dispositivo ha reportado todavía. Aparecen al llegar su primera lectura.',
-  'No Edge node has sent a heartbeat yet.': 'Ningún nodo Edge ha enviado su latido todavía.',
+  'No device has reported yet. Devices appear when their first reading arrives.':
+      'Ningún dispositivo ha reportado todavía. Aparecen al llegar su primera lectura.',
+  'No Edge node has sent a heartbeat yet.':
+      'Ningún nodo Edge ha enviado su latido todavía.',
   'No credentials yet.': 'Aún no hay credenciales.',
   'Member invitations': 'Invitaciones a miembros',
   'Invite member': 'Invitar miembro',
@@ -401,71 +404,230 @@ const _enToEs = <String, String>{
   'No open alerts.': 'No hay alertas abiertas.',
   'No acknowledged alerts waiting to close.':
       'No hay alertas atendidas pendientes de cierre.',
-  'No closed alerts yet.':
-      'Aún no hay alertas cerradas.',
+  'No closed alerts yet.': 'Aún no hay alertas cerradas.',
   'Device offline': 'Dispositivo sin conexión',
   'Occupancy not available': 'Ocupación no disponible',
   '1 person': '1 persona',
-  'Sustained noise':
-      'Ruido sostenido',
-  'Thermal discomfort (PPD)':
-      'Incomodidad térmica (PPD)',
-  'Value':
-      'Valor',
-  'Acknowledge':
-      'Atender',
-  'Acknowledge alert':
-      'Atender alerta',
+  'Sustained noise': 'Ruido sostenido',
+  'Thermal discomfort (PPD)': 'Incomodidad térmica (PPD)',
+  'Value': 'Valor',
+  'Acknowledge': 'Atender',
+  'Acknowledge alert': 'Atender alerta',
   'Write the corrective action taken. It is saved with the alert.':
       'Escribe la acción correctiva realizada. Se guarda con la alerta.',
-  'Alert acknowledged.':
-      'Alerta atendida.',
-  'Open alert':
-      'Alerta abierta',
-  'Acknowledged alert':
-      'Alerta atendida',
-  'Closed alert':
-      'Alerta cerrada',
-  'Closed at':
-      'Cerrada',
+  'Alert acknowledged.': 'Alerta atendida.',
+  'Open alert': 'Alerta abierta',
+  'Acknowledged alert': 'Alerta atendida',
+  'Closed alert': 'Alerta cerrada',
+  'Closed at': 'Cerrada',
   'The corrective action must have between 3 and 500 characters.':
       'La acción correctiva debe tener entre 3 y 500 caracteres.',
   'This alert is no longer open. Refresh the list.':
       'Esta alerta ya no está abierta. Actualiza la lista.',
-  'Retry':
-      'Reintentar',
-  'Reports by room':
-      'Reportes por sala',
-  'No discomfort reports yet.':
-      'Aún no hay reportes de incomodidad.',
-  'Total':
-      'Total',
-  'Latest reports':
-      'Últimos reportes',
-  'No recent reading':
-      'Sin lectura reciente',
-  'Reason':
-      'Motivo',
-  'Sent':
-      'Enviado',
-  'Reading at that moment':
-      'Lectura en ese momento',
-  'Report sent. Thank you.':
-      'Reporte enviado. Gracias.',
-  'Sending…':
-      'Enviando…',
-  'You have not sent any report yet.':
-      'Aún no has enviado ningún reporte.',
+  'Retry': 'Reintentar',
+  'Reports by room': 'Reportes por sala',
+  'No discomfort reports yet.': 'Aún no hay reportes de incomodidad.',
+  'Total': 'Total',
+  'Latest reports': 'Últimos reportes',
+  'No recent reading': 'Sin lectura reciente',
+  'Reason': 'Motivo',
+  'Sent': 'Enviado',
+  'Reading at that moment': 'Lectura en ese momento',
+  'Report sent. Thank you.': 'Reporte enviado. Gracias.',
+  'Sending…': 'Enviando…',
+  'You have not sent any report yet.': 'Aún no has enviado ningún reporte.',
   'The comment can have up to 500 characters.':
       'El comentario puede tener hasta 500 caracteres.',
   'You already reported this in this room less than 10 minutes ago.':
       'Ya reportaste este motivo en esta sala hace menos de 10 minutos.',
-  'This room no longer exists.':
-      'Esta sala ya no existe.',
+  'This room no longer exists.': 'Esta sala ya no existe.',
   'Create one key per edge node. It sends readings and alerts.':
       'Crea una clave por nodo Edge. Envía lecturas y alertas.',
-  'Info':
-      'Información',
-  'This alert no longer exists.':
-      'Esta alerta ya no existe.',
+  'Info': 'Información',
+  'This alert no longer exists.': 'Esta alerta ya no existe.',
+  // Cuentas por coworking, perfil, salas y ayuda.
+  'A device appears as offline. What should I check?':
+      'Un dispositivo aparece sin conexión. ¿Qué reviso?',
+  'A room with this name already exists in this site.':
+      'Ya existe una sala con este nombre en este local.',
+  'An alert opens when a value stays above its threshold for the sustained minutes set in Thresholds. It closes automatically when the room returns to normal. You can acknowledge it and record the corrective action from Alerts.':
+      'Una alerta se abre cuando un valor se mantiene por encima de su umbral durante los minutos sostenidos definidos en Umbrales. Se cierra sola cuando la sala vuelve a la normalidad. Puedes reconocerla y registrar la acción correctiva desde Alertas.',
+  'Any site (previous key)': 'Cualquier local (clave anterior)',
+  'Can I change the language?': '¿Puedo cambiar el idioma?',
+  'Change password': 'Cambiar contraseña',
+  'Confirm new password': 'Confirma la nueva contraseña',
+  'Could not change the password': 'No se pudo cambiar la contraseña',
+  'Could not delete the room': 'No se pudo eliminar la sala',
+  'Could not update the profile': 'No se pudo actualizar el perfil',
+  'Could not update your membership': 'No se pudo actualizar tu membresía',
+  'Coworking administrator': 'Administrador de coworking',
+  'Create a site before saving thresholds.':
+      'Crea un local antes de guardar los umbrales.',
+  'Create a site first': 'Primero crea un local',
+  'Current password': 'Contraseña actual',
+  'Delete room': 'Eliminar sala',
+  'Did not find your answer? Contact the administrator of your coworking space.':
+      '¿No encontraste tu respuesta? Contacta al administrador de tu coworking.',
+  'Edit profile': 'Editar perfil',
+  'Edit room': 'Editar sala',
+  'Enter a whole number between 1 and 500.':
+      'Ingresa un número entero entre 1 y 500.',
+  'Frequently asked questions': 'Preguntas frecuentes',
+  'Frequently asked questions about SenseWork':
+      'Preguntas frecuentes sobre SenseWork',
+  'How do I add a room?': '¿Cómo agrego una sala?',
+  'How do I change the comfort thresholds?':
+      '¿Cómo cambio los umbrales de confort?',
+  'How do I choose a room?': '¿Cómo elijo una sala?',
+  'How do I connect a new edge node?': '¿Cómo conecto un nuevo nodo Edge?',
+  'How do I give someone access?': '¿Cómo le doy acceso a alguien?',
+  'How do I report a problem in a room?':
+      '¿Cómo reporto un problema en una sala?',
+  'How is occupancy calculated?': '¿Cómo se calcula la ocupación?',
+  'How often is the data updated?': '¿Cada cuánto se actualizan los datos?',
+  'If a device keeps sending data with this room code, the room will be created again automatically.':
+      'Si un dispositivo sigue enviando datos con el código de esta sala, la sala se volverá a crear automáticamente.',
+  'In Rooms, compare the noise, temperature and occupancy of each room and open it to see its recent trend. Rooms in green offer the best conditions right now.':
+      'En Salas, compara el ruido, la temperatura y la ocupación de cada sala y ábrela para ver su tendencia reciente. Las salas en verde ofrecen las mejores condiciones en este momento.',
+  'Join this coworking': 'Unirme a este coworking',
+  'Joined': 'Te uniste',
+  'Joined · Leave': 'Te uniste · Salir',
+  'Leave empty to use 1 person.': 'Déjalo vacío para usar 1 persona.',
+  'Members appear here when they press "Join this coworking" in one of your rooms.':
+      'Los miembros aparecen aquí cuando pulsan "Unirme a este coworking" en una de tus salas.',
+  'New password': 'Nueva contraseña',
+  'No members yet.': 'Aún no hay miembros.',
+  'Password changed.': 'Contraseña cambiada.',
+  'People saved.': 'Personas guardadas.',
+  'People when occupied (1-500)': 'Personas cuando está ocupada (1-500)',
+  'Platform administrator': 'Administrador de la plataforma',
+  'Profile updated.': 'Perfil actualizado.',
+  'Register your sites and rooms': 'Registra tus sedes y salas',
+  'Room created.': 'Sala creada.',
+  'Room name': 'Nombre de sala',
+  'Site created.': 'Sede creada.',
+  'The Edge must use this site code': 'El Edge debe usar este código de local',
+  'The color compares the latest reading with the comfort thresholds of the site. Green (optimal): every value is below its warning level. Yellow (moderate): a value reached its warning level or the room has an open warning alert. Red (not recommended): a value reached its critical level or the room has an open critical alert. Grey (no data): the room has not reported in the last five minutes.':
+      'El color compara la última lectura con los umbrales de confort del local. Verde (óptimo): todos los valores están por debajo de su nivel de advertencia. Amarillo (moderado): un valor alcanzó su nivel de advertencia o la sala tiene una alerta de advertencia abierta. Rojo (no recomendado): un valor alcanzó su nivel crítico o la sala tiene una alerta crítica abierta. Gris (sin datos): la sala no ha enviado datos en los últimos cinco minutos.',
+  'The current password is not correct.':
+      'La contraseña actual no es correcta.',
+  'The device detects presence with a motion sensor and a distance sensor. A room counts as occupied when presence was detected during most of the minute; the number of people shown is the capacity configured for that room.':
+      'El dispositivo detecta presencia con un sensor de movimiento y un sensor de distancia. Una sala se considera ocupada cuando se detectó presencia durante la mayor parte del minuto; el número de personas que se muestra es la capacidad configurada para esa sala.',
+  'The email is your sign-in and cannot be changed.':
+      'El correo es tu usuario de acceso y no se puede cambiar.',
+  'The passwords do not match.': 'Las contraseñas no coinciden.',
+  'The room disappears from the site together with its devices. Its history of readings, alerts and reports is kept, and you can register the devices again in another room with the same code.':
+      'La sala desaparece de la sede junto con sus dispositivos. Se conserva su historial de lecturas, alertas y reportes, y puedes registrar los dispositivos otra vez en otra sala con el mismo código.',
+  'This coworking has no rooms yet. Choose another site at the top.':
+      'Este coworking aún no tiene salas. Elige otro local arriba.',
+  'This site has no rooms yet.': 'Esta sede aún no tiene salas.',
+  'Use "Report discomfort", choose the room and describe what bothers you. The site team receives your report and can follow it up.':
+      'Usa "Reportar incomodidad", elige la sala y describe qué te molesta. El equipo del local recibe tu reporte y puede darle seguimiento.',
+  'Use at least 8 characters.': 'Usa al menos 8 caracteres.',
+  'Use the code the device reports (DEVICE_ID in the firmware or --device in the USB bridge). Its readings will go to the room you choose.':
+      'Usa el código que envía el dispositivo (DEVICE_ID en el firmware o --device en el puente USB). Sus lecturas irán a la sala que elijas.',
+  'What does the color of each room mean?':
+      '¿Qué significa el color de cada sala?',
+  'When does an alert open and close?':
+      '¿Cuándo se abre y se cierra una alerta?',
+  'You joined this coworking. Its administrators can now see you as a member.':
+      'Te uniste a este coworking. Sus administradores ya pueden verte como miembro.',
+  'You left this coworking.': 'Saliste de este coworking.',
+  'Enter the room name.': 'Escribe el nombre de la sala.',
+  'room deleted.': 'sala eliminada.',
+  'People when occupied': 'Personas cuando está ocupada',
+  'Help': 'Ayuda',
+  'Why should I join a coworking?': '¿Por qué unirme a un coworking?',
+  'Open a room and press "Join this coworking". The administrators of that coworking will then see you in their list of members.':
+      'Abre una sala y pulsa "Unirme a este coworking". Así los administradores de ese coworking te verán en su lista de miembros.',
+  'Each device measures every few seconds and the cloud keeps one record per minute. A new reading can take up to two minutes to appear. Pull down the list of rooms to refresh it.':
+      'Cada dispositivo mide cada pocos segundos y la nube guarda un registro por minuto. Una lectura nueva puede tardar hasta dos minutos en aparecer. Desliza hacia abajo la lista de salas para actualizarla.',
+  'Yes. Choose the language in Profile (or in More if you are an administrator). Your choice is kept on this device.':
+      'Sí. Elige el idioma en Perfil (o en Más si eres administrador). Tu elección se guarda en este dispositivo.',
+  'Go to More → Sites & rooms, press "Add room", choose the site and write its name. You can also set how many people use it when it is occupied. Rooms that a device reports for the first time are added automatically.':
+      'Ve a Más → Locales y salas, pulsa "Agregar sala", elige el local y escribe su nombre. También puedes indicar cuántas personas la usan cuando está ocupada. Las salas que un dispositivo reporta por primera vez se agregan automáticamente.',
+  'Open More → Thresholds, edit the warning and critical values and press "Save thresholds". The local edge node downloads the new values, so alerts keep working even without internet.':
+      'Abre Más → Umbrales, edita los valores de advertencia y crítico y pulsa "Guardar umbrales". El nodo Edge local descarga los nuevos valores, así que las alertas siguen funcionando incluso sin internet.',
+  'Check that the device is powered and connected, and that the local edge node is running. In More → Diagnostics you can see the last connection of each edge node and how many minutes are pending upload.':
+      'Revisa que el dispositivo tenga energía y esté conectado, y que el nodo Edge local esté funcionando. En Más → Diagnóstico puedes ver la última conexión de cada nodo Edge y cuántos minutos faltan por subir.',
+  'In More → Edge credentials, create a key for the node, choose its site and copy the key into its configuration. The key is shown only once.':
+      'En Más → Credenciales del Edge, crea una clave para el nodo, elige su local y copia la clave en su configuración. La clave se muestra una sola vez.',
+  'Each person creates an account from the sign-up screen and presses "Join this coworking" in one of your rooms. You can see them in Members and deactivate or reactivate their accounts there.':
+      'Cada persona crea su cuenta desde la pantalla de registro y pulsa "Unirme a este coworking" en una de tus salas. Puedes verlas en Miembros y desactivar o reactivar sus cuentas desde allí.',
+  // Formularios de sedes y salas.
+  'Close': 'Cerrar',
+  'people': 'personas',
+  'Fewer people': 'Menos personas',
+  'More people': 'Más personas',
+  'Used to show how many people are in the room when it is occupied.':
+      'Sirve para mostrar cuántas personas hay en la sala cuando está ocupada.',
+  'Sites': 'Sedes',
+  'You have no sites yet': 'Aún no tienes sedes',
+  'Create your first site to register its rooms.':
+      'Crea tu primera sede para registrar sus salas.',
+  'Add a room or connect a device: rooms that a device reports for the first time are created automatically.':
+      'Agrega una sala o conecta un dispositivo: las salas que un dispositivo reporta por primera vez se crean solas.',
+  'Create site': 'Crear sede',
+  'A site is one of the locations of your coworking.':
+      'Una sede es uno de los locales de tu coworking.',
+  'Site name': 'Nombre de la sede',
+  'e.g. ZenRoom Miraflores': 'p. ej. ZenRoom Miraflores',
+  'Site code': 'Código de la sede',
+  'e.g. zenroom-miraflores': 'p. ej. zenroom-miraflores',
+  'The edge node uses this code to send the readings of this site.':
+      'El nodo Edge usa este código para enviar las lecturas de esta sede.',
+  'Address (optional)': 'Dirección (opcional)',
+  'e.g. Av. Larco 123, Miraflores': 'p. ej. Av. Larco 123, Miraflores',
+  'Enter the site name.': 'Escribe el nombre de la sede.',
+  'Enter the site code.': 'Escribe el código de la sede.',
+  'Use lowercase letters, numbers and hyphens only.':
+      'Usa solo minúsculas, números y guiones.',
+  'Rooms get the comfort thresholds of their site.':
+      'Las salas usan los umbrales de confort de su sede.',
+  'Save changes': 'Guardar cambios',
+  'Create room': 'Crear sala',
+  'e.g. Focus room 2': 'p. ej. Sala de enfoque 2',
+  // Errores de inicio de sesión y registro.
+  'Enter your email.':
+      'Escribe tu correo.',
+  'Enter a valid email, for example name@mail.com.':
+      'Escribe un correo válido, por ejemplo nombre@correo.com.',
+  'Enter your password.':
+      'Escribe tu contraseña.',
+  'Enter your first name.':
+      'Escribe tu nombre.',
+  'Enter your last name.':
+      'Escribe tu apellido.',
+  'An account with this email already exists.':
+      'Ya existe una cuenta con este correo.',
+  // Registro de administradores.
+  'You are creating an administrator account. You will register your coworking space and rooms after signing in.':
+      'Estás creando una cuenta de administrador. Registrarás tu coworking y sus salas después de iniciar sesión.',
+  'You are creating a member account.':
+      'Estás creando una cuenta de miembro.',
+  // Buscador de coworkings.
+  'Choose a coworking':
+      'Elige un coworking',
+  'Choose a site':
+      'Elige una sede',
+  'coworkings':
+      'coworkings',
+  'sites':
+      'sedes',
+  'Search by name or address':
+      'Busca por nombre o dirección',
+  'Clear search':
+      'Borrar búsqueda',
+  'No coworking matches your search.':
+      'Ningún coworking coincide con tu búsqueda.',
+  'No site matches your search.':
+      'Ninguna sede coincide con tu búsqueda.',
+  'Your coworkings':
+      'Tus coworkings',
+  'All coworkings':
+      'Todos los coworkings',
+  '1 room':
+      '1 sala',
+  'rooms':
+      'salas',
 };

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/l10n/zenroom_i18n.dart';
+import '../../core/network/cloud_client.dart';
 import '../../core/theme/zenroom_theme.dart';
 import '../../features/monitoring/domain/discomfort_report.dart';
 import '../../features/monitoring/domain/room.dart';
 import '../app_controller.dart';
+import '../widgets/coworking_picker.dart';
 import '../widgets/language_menu_tile.dart';
 import '../widgets/zen_widgets.dart';
 import 'admin_features.dart';
+import 'help_screen.dart';
 import 'home_shell.dart';
 import 'legal_screen.dart';
 
@@ -74,7 +77,9 @@ class _MemberRoomsScreenState extends State<MemberRoomsScreen> {
                             child: ChoiceChip(
                               label: LText(name),
                               selected: filter == name,
-                              onSelected: (_) => setState(() => filter = filter == name ? '' : name),
+                              onSelected: (_) => setState(
+                                () => filter = filter == name ? '' : name,
+                              ),
                               selectedColor: ZenColors.paleBlue,
                               side: const BorderSide(color: ZenColors.border),
                               labelStyle: const TextStyle(fontSize: 12),
@@ -117,6 +122,9 @@ class _MemberRoomsScreenState extends State<MemberRoomsScreen> {
                       padding: const EdgeInsets.only(bottom: 14),
                       child: RoomCard(
                         room: room,
+                        joined:
+                            !widget.admin &&
+                            widget.controller.joinedSites.contains(room.siteId),
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -148,9 +156,17 @@ class _MemberRoomsScreenState extends State<MemberRoomsScreen> {
 }
 
 class RoomCard extends StatelessWidget {
-  const RoomCard({super.key, required this.room, this.onTap});
+  const RoomCard({
+    super.key,
+    required this.room,
+    this.onTap,
+    this.joined = false,
+  });
   final Room room;
   final VoidCallback? onTap;
+
+  /// El miembro se unió al coworking de esta sala.
+  final bool joined;
   @override
   Widget build(BuildContext context) => ZenCard(
     onTap: onTap,
@@ -173,6 +189,10 @@ class RoomCard extends StatelessWidget {
                     room.floor.isEmpty ? room.code : room.floor,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  if (joined) ...[
+                    const SizedBox(height: 6),
+                    const _JoinedBadge(),
+                  ],
                 ],
               ),
             ),
@@ -420,72 +440,64 @@ class RoomDetailScreen extends StatelessWidget {
                                   child: SingleChildScrollView(
                                     scrollDirection: Axis.horizontal,
                                     child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: snapshot.data!.map((slot) {
-                                      final noise = (slot['avgLaeq'] as num).toDouble();
-                                      return Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                                        child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.end,
-                                        children: [
-                                          Container(
-                                            width: 22,
-                                            height: 50 + noise.clamp(0, 70),
-                                            decoration: BoxDecoration(
-                                              color: noise >= 50
-                                                  ? const Color(0xFFF5A322)
-                                                  : ZenColors.navy,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: snapshot.data!.map((slot) {
+                                        final noise = (slot['avgLaeq'] as num)
+                                            .toDouble();
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
                                           ),
-                                          const SizedBox(height: 6),
-                                          LText(
-                                            '${(slot['hour'] as num).toInt().toString().padLeft(2, '0')} h',
-                                            style: const TextStyle(
-                                              fontSize: 10,
-                                              color: ZenColors.muted,
-                                            ),
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.end,
+                                            children: [
+                                              Container(
+                                                width: 22,
+                                                height: 50 + noise.clamp(0, 70),
+                                                decoration: BoxDecoration(
+                                                  color: noise >= 50
+                                                      ? const Color(0xFFF5A322)
+                                                      : ZenColors.navy,
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              LText(
+                                                '${(slot['hour'] as num).toInt().toString().padLeft(2, '0')} h',
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  color: ZenColors.muted,
+                                                ),
+                                              ),
+                                              LText(
+                                                noise.round().toString(),
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          LText(
-                                            noise.round().toString(),
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ));
-                                    }).toList(),
-                                  ),
+                                        );
+                                      }).toList(),
+                                    ),
                                   ),
                                 ),
                             ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.lightbulb_outline,
-                            size: 18,
-                            color: Color(0xFFF5A322),
-                          ),
-                          const SizedBox(width: 7),
-                          LText(
-                            switch (room.status) {
-                              RoomStatus.optimal => 'Door light: green · Auto',
-                              RoomStatus.moderate => 'Door light: amber · Auto',
-                              RoomStatus.bad => 'Door light: red · Auto',
-                              RoomStatus.noData => 'Door light: off · Auto',
-                            },
-                            style: const TextStyle(color: ZenColors.muted),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
+                      if (!admin && room.siteId != null) ...[
+                        const SizedBox(height: 16),
+                        JoinCoworkingButton(
+                          controller: controller,
+                          siteId: room.siteId!,
+                        ),
+                      ],
+                      const SizedBox(height: 12),
                       if (!admin)
                         ZenOutlineButton(
                           label: 'Report discomfort',
@@ -538,6 +550,7 @@ class _ReportScreenState extends State<ReportScreen> {
       if (mounted) setState(() => busy = false);
     }
   }
+
   @override
   void dispose() {
     comment.dispose();
@@ -558,7 +571,10 @@ class _ReportScreenState extends State<ReportScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        const ScreenHeader(title: 'Report discomfort'),
+        ScreenHeader(
+          title: 'Report discomfort',
+          trailing: SitePicker(controller: widget.controller),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -569,6 +585,21 @@ class _ReportScreenState extends State<ReportScreen> {
                 style: TextStyle(color: ZenColors.muted),
               ),
               const SizedBox(height: 16),
+              if (widget.controller.loading && rooms.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: LinearProgressIndicator(),
+                )
+              else if (rooms.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: ZenCard(
+                    child: LText(
+                      'This coworking has no rooms yet. Choose another site at the top.',
+                      style: TextStyle(color: ZenColors.muted),
+                    ),
+                  ),
+                ),
               const FormLabel('Room'),
               LayoutBuilder(
                 builder: (context, constraints) => PopupMenuButton<String>(
@@ -683,7 +714,9 @@ class _ReportScreenState extends State<ReportScreen> {
                             ),
                             const SizedBox(width: 15),
                             ZenIcon(
-                              category == DiscomfortCategory.noise ? 'noise' : 'temp',
+                              category == DiscomfortCategory.noise
+                                  ? 'noise'
+                                  : 'temp',
                               size: 18,
                             ),
                             const SizedBox(width: 12),
@@ -774,33 +807,18 @@ class ProfileScreen extends StatelessWidget {
                     'site',
                     'Site',
                     controller.selectedSite?.name ?? '—',
-                    () => showModalBottomSheet<void>(
-                      context: context,
-                      builder: (sheetContext) => SafeArea(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ListTile(title: LText('Select site')),
-                            if (controller.sites.isEmpty)
-                              const ListTile(
-                                title: LText('No sites available.'),
-                              ),
-                            for (final site in controller.sites)
-                              ListTile(
-                                title: Text(site.name),
-                                trailing: controller.selectedSite?.id == site.id
-                                    ? const Icon(
-                                        Icons.check,
-                                        color: ZenColors.blue,
-                                      )
-                                    : null,
-                                onTap: () {
-                                  controller.selectSite(site);
-                                  Navigator.pop(sheetContext);
-                                },
-                              ),
-                          ],
-                        ),
+                    () => showCoworkingPicker(context, controller),
+                  ),
+                  _menu(
+                    context,
+                    'person',
+                    'Edit profile',
+                    '',
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            EditProfileScreen(controller: controller),
                       ),
                     ),
                   ),
@@ -821,6 +839,18 @@ class ProfileScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (_) => MyReportsScreen(controller: controller),
+                      ),
+                    ),
+                  ),
+                  _menu(
+                    context,
+                    'help',
+                    'Help',
+                    '',
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => HelpScreen(controller: controller),
                       ),
                     ),
                   ),
@@ -920,6 +950,246 @@ class MyReportsScreen extends StatelessWidget {
                     controller: controller,
                     report: report,
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _JoinedBadge extends StatelessWidget {
+  const _JoinedBadge();
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('joined-badge'),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: ZenColors.paleBlue,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check, size: 12, color: ZenColors.blue),
+        SizedBox(width: 4),
+        LText(
+          'Joined',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: ZenColors.blue,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Un miembro se une al coworking de la sala para aparecer en la lista de
+/// miembros de su administrador. Si ya se unió, el botón permite salir.
+class JoinCoworkingButton extends StatelessWidget {
+  const JoinCoworkingButton({
+    super.key,
+    required this.controller,
+    required this.siteId,
+  });
+  final AppController controller;
+  final String siteId;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final joined = controller.joinedSites.contains(siteId);
+      final busy = controller.membershipBusy;
+      Future<void> toggle() async {
+        try {
+          final nowJoined = await controller.toggleMembership(siteId);
+          if (context.mounted) {
+            showNotice(
+              context,
+              nowJoined
+                  ? 'You joined this coworking. Its administrators can now see you as a member.'
+                  : 'You left this coworking.',
+            );
+          }
+        } catch (_) {
+          if (context.mounted) {
+            showNotice(context, 'Could not update your membership');
+          }
+        }
+      }
+
+      return joined
+          ? OutlinedButton.icon(
+              key: const ValueKey('leave-coworking'),
+              onPressed: busy ? null : toggle,
+              icon: const Icon(Icons.check, size: 18),
+              label: const LText('Joined · Leave'),
+            )
+          : ElevatedButton.icon(
+              key: const ValueKey('join-coworking'),
+              onPressed: busy ? null : toggle,
+              icon: const Icon(Icons.group_add_outlined, size: 18),
+              label: const LText('Join this coworking'),
+            );
+    },
+  );
+}
+
+/// Editar el nombre de la cuenta y cambiar la contraseña (con la actual).
+class EditProfileScreen extends StatefulWidget {
+  const EditProfileScreen({super.key, required this.controller});
+  final AppController controller;
+  @override
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class _EditProfileScreenState extends State<EditProfileScreen> {
+  late final name = TextEditingController(
+    text: widget.controller.session?.name ?? '',
+  );
+  final current = TextEditingController(),
+      next = TextEditingController(),
+      confirm = TextEditingController();
+  bool savingName = false, savingPassword = false;
+
+  @override
+  void dispose() {
+    for (final field in [name, current, next, confirm]) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _saveName() async {
+    final value = name.text.trim();
+    if (value.isEmpty) return;
+    setState(() => savingName = true);
+    try {
+      await widget.controller.updateDisplayName(value);
+      if (mounted) showNotice(context, 'Profile updated.');
+    } catch (_) {
+      if (mounted) showNotice(context, 'Could not update the profile');
+    } finally {
+      if (mounted) setState(() => savingName = false);
+    }
+  }
+
+  Future<void> _changePassword() async {
+    if (next.text.length < 8) {
+      showNotice(context, 'Use at least 8 characters.');
+      return;
+    }
+    if (next.text != confirm.text) {
+      showNotice(context, 'The passwords do not match.');
+      return;
+    }
+    setState(() => savingPassword = true);
+    try {
+      await widget.controller.changePassword(current.text, next.text);
+      current.clear();
+      next.clear();
+      confirm.clear();
+      if (mounted) showNotice(context, 'Password changed.');
+    } on CloudException catch (error) {
+      if (mounted) {
+        showNotice(
+          context,
+          error.code?.contains('CURRENT_PASSWORD_INCORRECT') == true
+              ? 'The current password is not correct.'
+              : 'Could not change the password',
+        );
+      }
+    } catch (_) {
+      if (mounted) showNotice(context, 'Could not change the password');
+    } finally {
+      if (mounted) setState(() => savingPassword = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    bottomNavigationBar: ZenBottomNav(controller: widget.controller),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              ScreenHeader(
+                title: 'Edit profile',
+                back: () => Navigator.pop(context),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ZenCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const FormLabel('Name'),
+                          TextField(
+                            key: const ValueKey('profile-name'),
+                            controller: name,
+                            maxLength: 128,
+                          ),
+                          const FormLabel('Email'),
+                          TextField(
+                            controller: TextEditingController(
+                              text: widget.controller.session?.email ?? '',
+                            ),
+                            enabled: false,
+                          ),
+                          const SizedBox(height: 6),
+                          const LText(
+                            'The email is your sign-in and cannot be changed.',
+                            style: TextStyle(
+                              color: ZenColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          ElevatedButton(
+                            key: const ValueKey('save-profile'),
+                            onPressed: savingName ? null : _saveName,
+                            child: LText(savingName ? 'Saving…' : 'Save'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ZenCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const ZenSectionTitle('Change password'),
+                          const FormLabel('Current password'),
+                          TextField(controller: current, obscureText: true),
+                          const SizedBox(height: 10),
+                          const FormLabel('New password'),
+                          TextField(controller: next, obscureText: true),
+                          const SizedBox(height: 10),
+                          const FormLabel('Confirm new password'),
+                          TextField(controller: confirm, obscureText: true),
+                          const SizedBox(height: 14),
+                          ElevatedButton(
+                            key: const ValueKey('change-password'),
+                            onPressed: savingPassword ? null : _changePassword,
+                            child: LText(
+                              savingPassword ? 'Saving…' : 'Change password',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

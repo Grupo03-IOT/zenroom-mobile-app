@@ -29,16 +29,25 @@ class CloudIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<void> signUp(String name, String email, String password) async {
+  Future<void> signUp(
+    String name,
+    String email,
+    String password, {
+    bool admin = false,
+  }) async {
     await client.request(
       'POST',
-      '/api/v1/users',
+      admin ? '/api/v1/auth/sign-up/admin' : '/api/v1/users',
       body: {'displayName': name, 'email': email, 'password': password},
     );
   }
 
   @override
-  Future<String> createEdgeCredential(String token, String code) async {
+  Future<String> createEdgeCredential(
+    String token,
+    String code,
+    String siteCode,
+  ) async {
     final json =
         await client.request(
               'POST',
@@ -52,9 +61,35 @@ class CloudIdentityRepository implements IdentityRepository {
                   'edges:heartbeat',
                   'alerts:write',
                 ],
+                'siteCode': siteCode,
               },
             )
             as Map;
     return '${json['apiKey'] ?? ''}';
   }
+
+  @override
+  Future<String> updateDisplayName(String token, String displayName) async {
+    final json =
+        await client.request(
+              'PATCH',
+              '/api/v1/users/me',
+              token: token,
+              body: {'displayName': displayName},
+            )
+            as Map?;
+    return '${json?['displayName'] ?? displayName}';
+  }
+
+  @override
+  Future<void> changePassword(
+    String token,
+    String currentPassword,
+    String newPassword,
+  ) => client.request(
+    'POST',
+    '/api/v1/users/me/password',
+    token: token,
+    body: {'currentPassword': currentPassword, 'newPassword': newPassword},
+  );
 }
