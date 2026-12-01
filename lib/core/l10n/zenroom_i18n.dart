@@ -600,4 +600,9 @@ const _enToEs = <String, String>{
       'Escribe tu apellido.',
   'An account with this email already exists.':
       'Ya existe una cuenta con este correo.',
+  // Registro de administradores.
+  'You are creating an administrator account. You will register your coworking space and rooms after signing in.':
+      'Estás creando una cuenta de administrador. Registrarás tu coworking y sus salas después de iniciar sesión.',
+  'You are creating a member account.':
+      'Estás creando una cuenta de miembro.',
 };
