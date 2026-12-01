@@ -786,6 +786,10 @@ class _ThresholdEditorState extends State<ThresholdEditor> {
       'laeq': [50, 60, 5],
       'l10': [55, 65, 5],
       'ppd': [10, 20, 10],
+      // Temperatura y humedad tambien llegan al dispositivo: su semaforo y su
+      // buzzer usan la advertencia (amarillo) y el critico (rojo).
+      'temp_c': [26, 28, 5],
+      'rh_pct': [60, 70, 10],
     };
     for (final entry in defaults.entries) {
       rows[entry.key] = entry.value
@@ -889,9 +893,15 @@ class _ThresholdEditorState extends State<ThresholdEditor> {
                 ZenSectionTitle(switch (entry.key) {
                   'laeq' => 'Noise (LAeq)',
                   'l10' => 'Peaks (L10)',
+                  'temp_c' => 'Temperature',
+                  'rh_pct' => 'Humidity',
                   _ => 'Discomfort (PPD)',
                 }),
-                _pair('Unit', entry.key == 'ppd' ? '%' : 'dB(A)'),
+                _pair('Unit', switch (entry.key) {
+                  'laeq' || 'l10' => 'dB(A)',
+                  'temp_c' => '°C',
+                  _ => '%',
+                }),
                 _number('Warning', entry.value[0]),
                 _number('Critical', entry.value[1]),
                 _number('Sustained (min)', entry.value[2]),
@@ -907,7 +917,7 @@ class _ThresholdEditorState extends State<ThresholdEditor> {
       const SizedBox(height: 14),
       const ZenCard(
         child: LText(
-          'Edge devices download new values so alerts continue working without internet.',
+          'Edge devices download new values so alerts continue working without internet. Temperature, humidity and noise also set the traffic light and the buzzer of the device in each room.',
           style: TextStyle(color: ZenColors.muted),
         ),
       ),
