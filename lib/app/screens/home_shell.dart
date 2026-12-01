@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/zenroom_i18n.dart';
 import '../../core/theme/zenroom_theme.dart';
 import '../app_controller.dart';
+import '../widgets/coworking_picker.dart';
 import '../widgets/zen_widgets.dart';
 import 'admin_screens.dart';
 import 'member_screens.dart';
@@ -182,60 +183,42 @@ class SitePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (controller.sites.isEmpty) return const SizedBox.shrink();
-    return PopupMenuButton<String>(
-      tooltip: tr(context, 'Select site'),
-      position: PopupMenuPosition.under,
-      offset: const Offset(0, 4),
-      menuPadding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 130, maxWidth: 150),
-      color: Colors.white,
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: ZenColors.border),
-      ),
-      onSelected: (id) => controller.selectSite(
-        controller.sites.firstWhere((site) => site.id == id),
-      ),
-      itemBuilder: (_) => controller.sites
-          .map(
-            (site) => PopupMenuItem(
-              value: site.id,
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: LText(
-                site.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: ZenColors.navy),
-              ),
-            ),
-          )
-          .toList(),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          border: Border.all(color: ZenColors.border),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ZenIcon('site', size: 14),
-            const SizedBox(width: 5),
-            Flexible(
-              child: LText(
-                controller.selectedSite?.name ?? 'Site',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+    final name = controller.selectedSite?.name ?? tr(context, 'Site');
+    return Semantics(
+      button: true,
+      label: '${tr(context, 'Select site')}: $name',
+      child: Material(
+        color: Colors.white,
+        shape: const StadiumBorder(side: BorderSide(color: ZenColors.border)),
+        child: InkWell(
+          key: const ValueKey('site-picker'),
+          customBorder: const StadiumBorder(),
+          onTap: () => showCoworkingPicker(context, controller),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 190),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ZenIcon('site', size: 15, color: ZenColors.blue),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: ZenColors.navy,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 2),
+                const Icon(Icons.unfold_more, size: 17, color: ZenColors.muted),
+              ],
             ),
-            const Icon(Icons.keyboard_arrow_down, size: 15),
-          ],
+          ),
         ),
       ),
     );

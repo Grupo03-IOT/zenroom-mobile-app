@@ -605,4 +605,29 @@ const _enToEs = <String, String>{
       'Estás creando una cuenta de administrador. Registrarás tu coworking y sus salas después de iniciar sesión.',
   'You are creating a member account.':
       'Estás creando una cuenta de miembro.',
+  // Buscador de coworkings.
+  'Choose a coworking':
+      'Elige un coworking',
+  'Choose a site':
+      'Elige una sede',
+  'coworkings':
+      'coworkings',
+  'sites':
+      'sedes',
+  'Search by name or address':
+      'Busca por nombre o dirección',
+  'Clear search':
+      'Borrar búsqueda',
+  'No coworking matches your search.':
+      'Ningún coworking coincide con tu búsqueda.',
+  'No site matches your search.':
+      'Ninguna sede coincide con tu búsqueda.',
+  'Your coworkings':
+      'Tus coworkings',
+  'All coworkings':
+      'Todos los coworkings',
+  '1 room':
+      '1 sala',
+  'rooms':
+      'salas',
 };
