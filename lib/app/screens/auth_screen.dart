@@ -62,7 +62,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => busy = true);
     try {
       await widget.controller.signIn(
-        email.text.trim(),
+        _normalizedEmail(email.text),
         password.text,
         demoRole: demoRole,
       );
@@ -122,6 +122,8 @@ class _AuthScreenState extends State<AuthScreen> {
             key: const ValueKey('login-email'),
             controller: email,
             keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            enableSuggestions: false,
             textInputAction: TextInputAction.next,
             onChanged: (_) => _clearErrors(),
             decoration: _inputDecoration(
@@ -252,25 +254,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
     setState(() => busy = true);
     try {
-      if (!AppConfig.demoMode) {
-        await widget.controller.identity.signUp(
-          '${firstName.text.trim()} ${lastName.text.trim()}',
-          email.text.trim(),
-          password.text,
-        );
+      if (AppConfig.demoMode) {
+        if (mounted) {
+          showNotice(
+            context,
+            'Cuenta de demostración lista. Inicia sesión para explorar.',
+          );
+          Navigator.pop(
+            context,
+            adminRequested ? UserRole.admin : UserRole.member,
+          );
+        }
+        return;
       }
-      if (mounted) {
-        showNotice(
-          context,
-          AppConfig.demoMode
-              ? 'Cuenta de demostración lista. Inicia sesión para explorar.'
-              : 'Cuenta creada como miembro. Inicia sesión.',
-        );
-        Navigator.pop(
-          context,
-          adminRequested ? UserRole.admin : UserRole.member,
-        );
-      }
+      await widget.controller.identity.signUp(
+        '${firstName.text.trim()} ${lastName.text.trim()}',
+        _normalizedEmail(email.text),
+        password.text,
+        admin: adminRequested,
+      );
+      // Como en la web: la cuenta nueva entra directamente.
+      await widget.controller.signIn(
+        _normalizedEmail(email.text),
+        password.text,
+      );
+      if (mounted) Navigator.pop(context);
     } on CloudException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -336,6 +344,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
           TextField(
             controller: email,
             keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            enableSuggestions: false,
             textInputAction: TextInputAction.next,
             onChanged: (_) => _clear(() => emailError = null),
             decoration: _inputDecoration(
@@ -382,8 +392,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
           const SizedBox(height: 15),
           _AdminRoleSwitch(
             value: adminRequested,
-            enabled: AppConfig.demoMode,
             onChanged: (value) => setState(() => adminRequested = value),
+          ),
+          const SizedBox(height: 8),
+          LText(
+            adminRequested
+                ? 'You are creating an administrator account. You will register your coworking space and rooms after signing in.'
+                : 'You are creating a member account.',
+            key: const ValueKey('signup-role-note'),
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.3,
+              color: adminRequested ? ZenColors.blue : ZenColors.muted,
+            ),
           ),
           const SizedBox(height: 13),
           _AuthPrimaryButton(
@@ -405,6 +426,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
 }
 
 const _fieldTextStyle = TextStyle(fontSize: 14, color: ZenColors.navy);
+
+/// Correo sin espacios y en minúsculas: el teclado a veces pone mayúscula
+/// inicial y el inicio de sesión fallaría.
+String _normalizedEmail(String value) => value.trim().toLowerCase();
 
 /// Clave traducible del problema del correo, o null si es válido.
 String? emailProblem(String value) {
@@ -740,14 +765,9 @@ class _LegalLink extends StatelessWidget {
 }
 
 class _AdminRoleSwitch extends StatelessWidget {
-  const _AdminRoleSwitch({
-    required this.value,
-    required this.enabled,
-    required this.onChanged,
-  });
+  const _AdminRoleSwitch({required this.value, required this.onChanged});
 
   final bool value;
-  final bool enabled;
   final ValueChanged<bool> onChanged;
 
   @override
@@ -761,7 +781,7 @@ class _AdminRoleSwitch extends StatelessWidget {
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(9),
-      onTap: enabled ? () => onChanged(!value) : null,
+      onTap: () => onChanged(!value),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
         child: Row(
@@ -794,11 +814,9 @@ class _AdminRoleSwitch extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  LText(
-                    enabled
-                        ? 'Monitor rooms, devices and alerts as an administrator.'
-                        : 'Administrator access requires backend approval.',
-                    style: const TextStyle(
+                  const LText(
+                    'Monitor rooms, devices and alerts as an administrator.',
+                    style: TextStyle(
                       fontSize: 10,
                       height: 1.2,
                       color: ZenColors.muted,
@@ -810,7 +828,7 @@ class _AdminRoleSwitch extends StatelessWidget {
             const SizedBox(width: 6),
             Switch.adaptive(
               value: value,
-              onChanged: enabled ? onChanged : null,
+              onChanged: onChanged,
               activeTrackColor: ZenColors.blue,
               activeThumbColor: Colors.white,
             ),
