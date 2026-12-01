@@ -230,8 +230,35 @@ class DemoMonitoringRepository implements MonitoringRepository {
     return result;
   }
 
+  final Set<String> _joined = {};
+
   @override
-  Future<Room> classifyRoom(String token, String roomId, String typeId) async {
+  Future<Room> createRoom(
+    String token, {
+    required String siteId,
+    required String name,
+    required String roomTypeId,
+    int? capacity,
+  }) async {
+    final code = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-');
+    final room = Room(
+      id: 'demo-room-${_rooms.length + 1}',
+      siteId: siteId,
+      code: code,
+      name: name,
+      floor: '',
+      capacity: capacity,
+    );
+    _rooms.add(room);
+    return room;
+  }
+
+  @override
+  Future<Room> updateRoomCapacity(
+    String token,
+    String roomId,
+    int capacity,
+  ) async {
     final index = _rooms.indexWhere((item) => item.id == roomId);
     if (index < 0) throw StateError('Room not found');
     final previous = _rooms[index];
@@ -241,11 +268,24 @@ class DemoMonitoringRepository implements MonitoringRepository {
       code: previous.code,
       name: previous.name,
       floor: previous.floor,
-      capacity: previous.capacity,
-      classified: true,
+      capacity: capacity,
+      classified: previous.classified,
       latest: previous.latest,
     );
     _rooms[index] = updated;
     return updated;
   }
+
+  @override
+  Future<void> deleteRoom(String token, String roomId) async =>
+      _rooms.removeWhere((item) => item.id == roomId);
+
+  @override
+  Future<List<String>> joinedSites(String token) async => _joined.toList();
+  @override
+  Future<void> joinSite(String token, String siteId) async =>
+      _joined.add(siteId);
+  @override
+  Future<void> leaveSite(String token, String siteId) async =>
+      _joined.remove(siteId);
 }

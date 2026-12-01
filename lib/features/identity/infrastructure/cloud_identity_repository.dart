@@ -38,7 +38,11 @@ class CloudIdentityRepository implements IdentityRepository {
   }
 
   @override
-  Future<String> createEdgeCredential(String token, String code) async {
+  Future<String> createEdgeCredential(
+    String token,
+    String code,
+    String siteCode,
+  ) async {
     final json =
         await client.request(
               'POST',
@@ -52,9 +56,35 @@ class CloudIdentityRepository implements IdentityRepository {
                   'edges:heartbeat',
                   'alerts:write',
                 ],
+                'siteCode': siteCode,
               },
             )
             as Map;
     return '${json['apiKey'] ?? ''}';
   }
+
+  @override
+  Future<String> updateDisplayName(String token, String displayName) async {
+    final json =
+        await client.request(
+              'PATCH',
+              '/api/v1/users/me',
+              token: token,
+              body: {'displayName': displayName},
+            )
+            as Map?;
+    return '${json?['displayName'] ?? displayName}';
+  }
+
+  @override
+  Future<void> changePassword(
+    String token,
+    String currentPassword,
+    String newPassword,
+  ) => client.request(
+    'POST',
+    '/api/v1/users/me/password',
+    token: token,
+    body: {'currentPassword': currentPassword, 'newPassword': newPassword},
+  );
 }

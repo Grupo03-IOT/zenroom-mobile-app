@@ -65,6 +65,7 @@ class AppController extends ChangeNotifier {
     authNotice = accountDisabledMessage;
     signOut();
   }
+
   List<Room> rooms = [];
   List<Site> sites = [];
   Site? selectedSite;
@@ -77,10 +78,16 @@ class AppController extends ChangeNotifier {
 
   /// Reportes enviados por el miembro; null si no se pudo consultar.
   int? myReportCount;
+
+  /// Coworkings a los que se unió el miembro. Al unirse aparece en la lista
+  /// de miembros del administrador de ese coworking.
+  Set<String> joinedSites = {};
+  bool membershipBusy = false;
   final ValueNotifier<AppLanguage> languageNotifier;
 
   bool get signedIn => session != null && !session!.isExpired;
   bool get admin => session?.role == UserRole.admin;
+  bool get platformAdmin => session?.platform == true;
   String get token => session?.token ?? '';
   List<Room> get visibleRooms {
     final site = selectedSite;
@@ -178,7 +185,99 @@ class AppController extends ChangeNotifier {
       } catch (_) {
         myReportCount = null;
       }
+      try {
+        joinedSites = (await monitoring.joinedSites(token)).toSet();
+      } catch (_) {
+        // Sin la lista, el botón ofrece unirse.
+      }
     }
+  }
+
+  /// Se une al coworking o sale de él. Devuelve true si quedó unido.
+  Future<bool> toggleMembership(String siteId) async {
+    membershipBusy = true;
+    notifyListeners();
+    try {
+      if (joinedSites.contains(siteId)) {
+        await monitoring.leaveSite(token, siteId);
+        joinedSites = {...joinedSites}..remove(siteId);
+        return false;
+      }
+      await monitoring.joinSite(token, siteId);
+      joinedSites = {...joinedSites, siteId};
+      return true;
+    } finally {
+      membershipBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Crea una sala con el tipo interno del local, que define sus umbrales.
+  Future<Room> createRoom({
+    required String siteId,
+    required String name,
+    int? capacity,
+  }) async {
+    final type = await ensureDefaultRoomType(monitoring, token, siteId);
+    final room = await monitoring.createRoom(
+      token,
+      siteId: siteId,
+      name: name,
+      roomTypeId: type.id,
+      capacity: capacity,
+    );
+    await refresh();
+    return room;
+  }
+
+  Future<void> updateRoomCapacity(String roomId, int capacity) async {
+    final updated = await monitoring.updateRoomCapacity(
+      token,
+      roomId,
+      capacity,
+    );
+    rooms = [
+      for (final room in rooms)
+        if (room.id == roomId)
+          Room(
+            id: updated.id,
+            code: updated.code,
+            name: updated.name,
+            floor: updated.floor,
+            siteId: updated.siteId,
+            capacity: updated.capacity,
+            classified: updated.classified,
+            latest: updated.latest ?? room.latest,
+          )
+        else
+          room,
+    ];
+    notifyListeners();
+  }
+
+  Future<void> deleteRoom(String roomId) async {
+    await monitoring.deleteRoom(token, roomId);
+    rooms = rooms.where((room) => room.id != roomId).toList();
+    notifyListeners();
+    await refresh();
+  }
+
+  Future<void> updateDisplayName(String name) async {
+    final current = session;
+    if (current == null) return;
+    final saved = AppConfig.demoMode
+        ? name
+        : await identity.updateDisplayName(token, name);
+    session = current.withName(saved);
+    notifyListeners();
+  }
+
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    if (AppConfig.demoMode) return;
+    await identity.changePassword(token, currentPassword, newPassword);
   }
 
   Future<void> refreshAlertCount() async {
@@ -225,6 +324,7 @@ class AppController extends ChangeNotifier {
     selectedSite = null;
     openAlerts = null;
     myReportCount = null;
+    joinedSites = {};
     tab = 0;
     notifyListeners();
   }
