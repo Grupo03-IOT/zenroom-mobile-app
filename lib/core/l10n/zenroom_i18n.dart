@@ -588,46 +588,33 @@ const _enToEs = <String, String>{
   'Create room': 'Crear sala',
   'e.g. Focus room 2': 'p. ej. Sala de enfoque 2',
   // Errores de inicio de sesión y registro.
-  'Enter your email.':
-      'Escribe tu correo.',
+  'Enter your email.': 'Escribe tu correo.',
   'Enter a valid email, for example name@mail.com.':
       'Escribe un correo válido, por ejemplo nombre@correo.com.',
-  'Enter your password.':
-      'Escribe tu contraseña.',
-  'Enter your first name.':
-      'Escribe tu nombre.',
-  'Enter your last name.':
-      'Escribe tu apellido.',
+  'Enter your password.': 'Escribe tu contraseña.',
+  'Enter your first name.': 'Escribe tu nombre.',
+  'Enter your last name.': 'Escribe tu apellido.',
   'An account with this email already exists.':
       'Ya existe una cuenta con este correo.',
   // Registro de administradores.
   'You are creating an administrator account. You will register your coworking space and rooms after signing in.':
       'Estás creando una cuenta de administrador. Registrarás tu coworking y sus salas después de iniciar sesión.',
-  'You are creating a member account.':
-      'Estás creando una cuenta de miembro.',
+  'You are creating a member account.': 'Estás creando una cuenta de miembro.',
   // Buscador de coworkings.
-  'Choose a coworking':
-      'Elige un coworking',
-  'Choose a site':
-      'Elige una sede',
-  'coworkings':
-      'coworkings',
-  'sites':
-      'sedes',
-  'Search by name or address':
-      'Busca por nombre o dirección',
-  'Clear search':
-      'Borrar búsqueda',
+  'Choose a coworking': 'Elige un coworking',
+  'Choose a site': 'Elige una sede',
+  'coworkings': 'coworkings',
+  'sites': 'sedes',
+  'Search by name or address': 'Busca por nombre o dirección',
+  'Clear search': 'Borrar búsqueda',
   'No coworking matches your search.':
       'Ningún coworking coincide con tu búsqueda.',
-  'No site matches your search.':
-      'Ninguna sede coincide con tu búsqueda.',
-  'Your coworkings':
-      'Tus coworkings',
-  'All coworkings':
-      'Todos los coworkings',
-  '1 room':
-      '1 sala',
-  'rooms':
-      'salas',
+  'No site matches your search.': 'Ninguna sede coincide con tu búsqueda.',
+  'Your coworkings': 'Tus coworkings',
+  'All coworkings': 'Todos los coworkings',
+  '1 room': '1 sala',
+  'rooms': 'salas',
+  'High humidity': 'Humedad alta',
+  'Edge devices download new values so alerts continue working without internet. Temperature, humidity and noise also set the traffic light and the buzzer of the device in each room.':
+      'Los dispositivos Edge descargan los nuevos valores para que las alertas sigan funcionando sin internet. La temperatura, la humedad y el ruido también fijan el semáforo y el buzzer del dispositivo de cada sala.',
 };
