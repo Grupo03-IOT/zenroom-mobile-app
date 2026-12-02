@@ -21,13 +21,10 @@ class AdminOverviewScreen extends StatelessWidget {
     final optimal = rooms
         .where((room) => controller.statusOf(room) == RoomStatus.optimal)
         .length;
+    // Atención = fuera de rango O sin datos recientes: una sala que no
+    // reporta también necesita que alguien la revise.
     final attention = rooms
-        .where(
-          (room) {
-            final status = controller.statusOf(room);
-            return status == RoomStatus.moderate || status == RoomStatus.bad;
-          },
-        )
+        .where((room) => controller.statusOf(room) != RoomStatus.optimal)
         .toList();
     final occupied = rooms.where((room) => !room.isFree).length;
     return RefreshIndicator(
@@ -109,7 +106,11 @@ class AdminOverviewScreen extends StatelessWidget {
                         ...attention
                             .take(4)
                             .map(
-                              (room) => ListTile(
+                              (room) => Material(
+                                // ListTile pinta sobre el Material más cercano;
+                                // sin esto, el fondo del ZenCard lo oculta.
+                                type: MaterialType.transparency,
+                                child: ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 title: LText(
                                   room.name,
@@ -120,7 +121,7 @@ class AdminOverviewScreen extends StatelessWidget {
                                 ),
                                 subtitle: LText(
                                   controller.reasonOf(room) ??
-                                      'Conditions are moderate',
+                                      'No recent data from this device',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: ZenColors.muted,
@@ -139,6 +140,7 @@ class AdminOverviewScreen extends StatelessWidget {
                                       admin: true,
                                     ),
                                   ),
+                                ),
                                 ),
                               ),
                             ),

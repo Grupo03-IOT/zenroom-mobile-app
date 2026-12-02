@@ -28,13 +28,16 @@ class AppController extends ChangeNotifier {
   AppController({
     AlertRepository? alerts,
     DiscomfortRepository? discomfort,
+    MonitoringRepository? monitoring,
     AppLanguage language = AppLanguage.english,
   }) : languageNotifier = ValueNotifier(language) {
     final client = CloudClient(onAccountDisabled: _onAccountDisabled);
     identity = CloudIdentityRepository(client);
-    monitoring = AppConfig.demoMode
-        ? DemoMonitoringRepository()
-        : CloudMonitoringRepository(client);
+    this.monitoring =
+        monitoring ??
+        (AppConfig.demoMode
+            ? DemoMonitoringRepository()
+            : CloudMonitoringRepository(client));
     thresholds = CloudThresholdRepository(client);
     insights = CloudInsightsRepository(client);
     fleet = CloudFleetRepository(client);

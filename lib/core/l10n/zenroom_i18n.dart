@@ -235,6 +235,7 @@ const _enToEs = <String, String>{
   'monitored': 'monitoreadas',
   'need attention': 'requieren atención',
   'Conditions are moderate': 'Las condiciones son moderadas',
+  'No recent data from this device': 'Sin datos recientes del dispositivo',
   'Noise above 60 dB(A)': 'Ruido superior a 60 dB(A)',
   'Temperature above 25 °C': 'Temperatura superior a 25 °C',
   'Occupancy': 'Ocupación',
