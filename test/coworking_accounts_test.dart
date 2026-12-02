@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_features.dart';
 import 'package:zenroom/app/screens/auth_screen.dart';
@@ -27,6 +28,8 @@ Widget _host(Widget child, {AppLanguage language = AppLanguage.english}) =>
     );
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   group('Session', () {
     test('PLATFORM_ADMIN is an administrator that sees every coworking', () {
       final session = Session.fromJwt(_jwt(['ADMIN', 'PLATFORM_ADMIN']), 60);
@@ -84,39 +87,66 @@ void main() {
   });
 
   group('membership', () {
-    test('a member joins a coworking and can leave it', () async {
+    test('a member marks a room as theirs and can leave it', () async {
       final controller = AppController();
       await controller.signIn('', '');
-      final siteId = controller.sites.first.id;
+      final room = controller.rooms.first;
 
-      expect(await controller.toggleMembership(siteId), isTrue);
-      expect(controller.joinedSites, contains(siteId));
-      expect(await controller.toggleMembership(siteId), isFalse);
-      expect(controller.joinedSites, isNot(contains(siteId)));
+      await controller.setMyRoom(room);
+      expect(controller.myRoomId, room.id);
+      expect(controller.joinedSites, contains(room.siteId));
+
+      await controller.leaveMyRoom();
+      expect(controller.myRoomId, isNull);
+      expect(controller.joinedSites, isNot(contains(room.siteId)));
     });
 
-    testWidgets('the join button switches to "Joined · Leave"', (tester) async {
+    test('choosing a room in another coworking leaves the previous one', () async {
+      final controller = AppController();
+      await controller.signIn('', '');
+      final first = controller.rooms.first;
+      final second = controller.rooms.firstWhere(
+        (room) => room.siteId != first.siteId,
+      );
+
+      await controller.setMyRoom(first);
+      await controller.setMyRoom(second);
+      expect(controller.myRoomId, second.id);
+      expect(controller.joinedSites, contains(second.siteId));
+      expect(controller.joinedSites, isNot(contains(first.siteId)));
+    });
+
+    testWidgets('the room button switches to "Your room · Leave"', (
+      tester,
+    ) async {
       final controller = AppController();
       await tester.runAsync(() => controller.signIn('', ''));
-      final siteId = controller.sites.first.id;
+      final room = controller.rooms.first;
 
       await tester.pumpWidget(
-        _host(JoinCoworkingButton(controller: controller, siteId: siteId)),
+        _host(MyRoomButton(controller: controller, room: room)),
       );
-      expect(find.text('Join this coworking'), findsOneWidget);
+      expect(find.text('This is my room'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('join-coworking')));
+      await tester.tap(find.byKey(const ValueKey('join-my-room')));
       await tester.pumpAndSettle();
-      expect(find.text('Joined · Leave'), findsOneWidget);
+      expect(find.text('Your room · Leave'), findsOneWidget);
     });
 
-    testWidgets('a room card shows the "Joined" badge', (tester) async {
-      const room = Room(id: 'r', code: 'r', name: 'Room', floor: '');
-      await tester.pumpWidget(_host(const RoomCard(room: room, joined: true)));
-      expect(find.byKey(const ValueKey('joined-badge')), findsOneWidget);
+    testWidgets('a room card shows the "Your room" badge', (tester) async {
+      final controller = AppController();
+      await tester.runAsync(() => controller.signIn('', ''));
+      final room = controller.rooms.first;
+      await tester.pumpWidget(
+        _host(RoomCard(controller: controller, room: room)),
+      );
+      expect(find.byKey(const ValueKey('my-room-badge')), findsNothing);
 
-      await tester.pumpWidget(_host(const RoomCard(room: room)));
-      expect(find.byKey(const ValueKey('joined-badge')), findsNothing);
+      await controller.setMyRoom(room);
+      await tester.pumpWidget(
+        _host(RoomCard(controller: controller, room: room)),
+      );
+      expect(find.byKey(const ValueKey('my-room-badge')), findsOneWidget);
     });
   });
 
@@ -276,11 +306,14 @@ void main() {
       );
     });
 
-    test('a member starts on a coworking they joined', () async {
+    test('a member starts on the coworking of the room they marked', () async {
       final controller = AppController();
       await controller.signIn('', '');
       final second = controller.sites[1];
-      await controller.toggleMembership(second.id);
+      final roomThere = controller.rooms.firstWhere(
+        (room) => room.siteId == second.id,
+      );
+      await controller.setMyRoom(roomThere);
 
       controller.selectedSite = null;
       await controller.refresh();
@@ -293,7 +326,11 @@ void main() {
       final controller = AppController();
       await tester.runAsync(() async {
         await controller.signIn('', '');
-        await controller.toggleMembership(controller.sites[1].id);
+        await controller.setMyRoom(
+          controller.rooms.firstWhere(
+            (room) => room.siteId == controller.sites[1].id,
+          ),
+        );
       });
       await tester.pumpWidget(
         _host(CoworkingPickerSheet(controller: controller)),

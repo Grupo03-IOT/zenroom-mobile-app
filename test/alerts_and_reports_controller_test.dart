@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/features/alerting/domain/alert.dart';
 import 'package:zenroom/features/identity/domain/session.dart';
 import 'package:zenroom/features/monitoring/domain/discomfort_report.dart';
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('admin sees the open alert count and acknowledging lowers it', () async {
     final controller = AppController();
     addTearDown(controller.dispose);

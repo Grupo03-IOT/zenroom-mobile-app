@@ -183,7 +183,7 @@ class SitePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (controller.sites.isEmpty) return const SizedBox.shrink();
-    final name = controller.selectedSite?.name ?? tr(context, 'Site');
+    final name = controller.selectedSite?.displayName ?? tr(context, 'Site');
     return Semantics(
       button: true,
       label: '${tr(context, 'Select site')}: $name',

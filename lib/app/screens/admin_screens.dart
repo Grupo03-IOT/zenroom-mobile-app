@@ -19,13 +19,14 @@ class AdminOverviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final rooms = controller.rooms;
     final optimal = rooms
-        .where((room) => room.status == RoomStatus.optimal)
+        .where((room) => controller.statusOf(room) == RoomStatus.optimal)
         .length;
     final attention = rooms
         .where(
-          (room) =>
-              room.status == RoomStatus.moderate ||
-              room.status == RoomStatus.bad,
+          (room) {
+            final status = controller.statusOf(room);
+            return status == RoomStatus.moderate || status == RoomStatus.bad;
+          },
         )
         .toList();
     final occupied = rooms.where((room) => !room.isFree).length;
@@ -118,7 +119,7 @@ class AdminOverviewScreen extends StatelessWidget {
                                   ),
                                 ),
                                 subtitle: LText(
-                                  room.attentionReason ??
+                                  controller.reasonOf(room) ??
                                       'Conditions are moderate',
                                   style: const TextStyle(
                                     fontSize: 12,
@@ -126,7 +127,7 @@ class AdminOverviewScreen extends StatelessWidget {
                                   ),
                                 ),
                                 trailing: StatusPill(
-                                  room.status,
+                                  controller.statusOf(room),
                                   compact: true,
                                 ),
                                 onTap: () => Navigator.push(

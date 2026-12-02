@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/features/identity/domain/session.dart';
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('a member can switch sites and only sees rooms at that site', () async {
     final controller = AppController();
     addTearDown(controller.dispose);

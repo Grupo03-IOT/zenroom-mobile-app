@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../core/l10n/zenroom_i18n.dart';
@@ -20,8 +22,20 @@ class _ZenroomAppState extends State<ZenroomApp> {
   late final AppController controller = AppController(
     language: widget.language,
   );
+  Timer? _refreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Datos actualizados solos cada 10 s, como en la web.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (controller.signedIn) controller.refresh();
+    });
+  }
+
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     controller.dispose();
     super.dispose();
   }

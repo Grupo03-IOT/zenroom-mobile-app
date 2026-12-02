@@ -64,7 +64,11 @@ class _CoworkingPickerSheetState extends State<CoworkingPickerSheet> {
     final c = widget.controller;
     final member = !c.admin;
     final sites = [...c.sites.where((site) => siteMatches(site, query))]
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      ..sort(
+        (a, b) => a.displayName.toLowerCase().compareTo(
+          b.displayName.toLowerCase(),
+        ),
+      );
     final joined = member
         ? sites.where((site) => c.joinedSites.contains(site.id)).toList()
         : <Site>[];
@@ -265,7 +269,8 @@ class _SiteTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      site.name,
+                      // Un coworking sin nombre se muestra por su código.
+                      site.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

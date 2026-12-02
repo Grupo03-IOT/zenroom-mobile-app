@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_features.dart';
 import 'package:zenroom/app/screens/admin_screens.dart';
@@ -74,6 +75,8 @@ Future<AppController> _admin([DiscomfortRepository? discomfort]) async {
 }
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final name in ['Ana Torres', null]) {
     testWidgets('alert detail shows the acknowledger (${name ?? 'absent'})', (
       tester,

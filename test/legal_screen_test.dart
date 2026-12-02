@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_screens.dart';
 import 'package:zenroom/app/screens/legal_screen.dart';
@@ -17,14 +18,18 @@ Widget _host(AppLanguage language, Widget child) => MaterialApp(
 );
 
 /// La lectura del asset es asíncrona real, fuera del reloj simulado del test.
+/// Con pump() fijo: la app arrastra un refresco periódico que pumpAndSettle
+/// nunca dejaría quieto.
 Future<void> _waitForDocument(WidgetTester tester) async {
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 100)),
   );
-  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final language in AppLanguage.values) {
     for (final MapEntry(key: title, value: kind) in _documents.entries) {
       testWidgets('$title renders in ${language.code}', (tester) async {
@@ -71,11 +76,12 @@ void main() {
 
   testWidgets('the sign-in footer opens both documents', (tester) async {
     await tester.pumpWidget(const ZenroomApp());
-    await tester.pumpAndSettle();
+    // La app refresca los datos cada 10 s: pumpAndSettle nunca terminaría.
+    await tester.pump(const Duration(milliseconds: 400));
 
     for (final title in _documents.keys) {
       await tester.ensureVisible(find.text(title));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.tap(find.text(title));
       await tester.pump();
       await _waitForDocument(tester);
@@ -83,7 +89,7 @@ void main() {
       expect(find.text('Effective date: November 2026'), findsOneWidget);
 
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
     }
   });
 

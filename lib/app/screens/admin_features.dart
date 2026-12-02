@@ -1941,7 +1941,7 @@ class MembersContent extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: const LText(
-          'Members appear here when they press "Join this coworking" in one of your rooms.',
+          'Members appear here when they press "This is my room" in one of your rooms.',
           style: TextStyle(fontSize: 12, color: ZenColors.navy),
         ),
       ),

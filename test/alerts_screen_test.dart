@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_screens.dart';
 import 'package:zenroom/app/screens/home_shell.dart';
@@ -16,6 +17,9 @@ Widget _host(AppController controller, Widget child) => MaterialApp(
 );
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('admin acknowledges an open alert with a corrective action', (
     tester,
   ) async {

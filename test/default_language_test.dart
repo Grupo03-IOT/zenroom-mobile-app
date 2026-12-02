@@ -16,7 +16,8 @@ void main() {
     await tester.pumpWidget(
       ZenroomApp(language: await readSavedLanguage() ?? AppLanguage.english),
     );
-    await tester.pumpAndSettle();
+    // La app refresca los datos cada 10 s: pumpAndSettle nunca terminaría.
+    await tester.pump(const Duration(milliseconds: 400));
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.locale, const Locale('en', 'US'));

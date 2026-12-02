@@ -16,7 +16,7 @@ const _common = <Faq>[
   (
     question: 'How often is the data updated?',
     answer:
-        'Each device measures every few seconds and the cloud keeps one record per minute. A new reading can take up to two minutes to appear. Pull down the list of rooms to refresh it.',
+        'Each device measures every few seconds and the cloud keeps one record per minute. The app updates the list of rooms every 10 seconds, and a room detail shows a live sample every 5 seconds.',
   ),
   (
     question: 'How is occupancy calculated?',
@@ -59,7 +59,7 @@ const _admin = <Faq>[
   (
     question: 'How do I give someone access?',
     answer:
-        'Each person creates an account from the sign-up screen and presses "Join this coworking" in one of your rooms. You can see them in Members and deactivate or reactivate their accounts there.',
+        'Each person creates an account from the sign-up screen and presses "This is my room" in one of your rooms. You can see them in Members and deactivate or reactivate their accounts there.',
   ),
 ];
 
@@ -75,9 +75,9 @@ const _member = <Faq>[
         'Use "Report discomfort", choose the room and describe what bothers you. The site team receives your report and can follow it up.',
   ),
   (
-    question: 'Why should I join a coworking?',
+    question: 'How do I choose my room?',
     answer:
-        'Open a room and press "Join this coworking". The administrators of that coworking will then see you in their list of members.',
+        'Open a room and press "This is my room". You can have one room at a time, and the administrators of its coworking will see you in their member list.',
   ),
 ];
 

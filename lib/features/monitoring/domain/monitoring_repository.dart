@@ -11,6 +11,10 @@ abstract interface class MonitoringRepository {
     DateTime from,
     DateTime to,
   );
+
+  /// Última lectura de la sala, para las muestras en vivo del detalle.
+  /// Null si la sala no ha reportado todavía.
+  Future<Reading?> latestSample(String token, String roomId);
   Future<Site> createSite(String token, Map<String, dynamic> site);
   Future<RoomType> createRoomType(
     String token,

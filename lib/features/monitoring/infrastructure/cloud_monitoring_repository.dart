@@ -55,6 +55,25 @@ class CloudMonitoringRepository implements MonitoringRepository {
   }
 
   @override
+  Future<Reading?> latestSample(String token, String roomId) async {
+    try {
+      return Reading.fromJson(
+        Map<String, dynamic>.from(
+          await client.request(
+            'GET',
+            '/api/v1/rooms/$roomId/readings/latest',
+            token: token,
+          )
+          as Map,
+        ),
+      );
+    } on CloudException catch (error) {
+      if (error.statusCode == 404) return null; // la sala aún no ha reportado
+      rethrow;
+    }
+  }
+
+  @override
   Future<Site> createSite(String token, Map<String, dynamic> site) async =>
       Site.fromJson(
         Map<String, dynamic>.from(

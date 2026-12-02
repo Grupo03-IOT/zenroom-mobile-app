@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/config/app_config.dart';
 import '../core/l10n/language_preference.dart';
 import '../core/l10n/zenroom_i18n.dart';
 import '../core/network/cloud_client.dart';
 import '../features/alerting/domain/alert.dart';
 import '../features/alerting/domain/alert_repository.dart';
+import '../features/alerting/domain/threshold.dart';
 import '../features/alerting/infrastructure/cloud_alert_repository.dart';
 import '../features/alerting/infrastructure/cloud_threshold_repository.dart';
 import '../features/alerting/infrastructure/demo_alert_repository.dart';
@@ -79,10 +81,20 @@ class AppController extends ChangeNotifier {
   /// Reportes enviados por el miembro; null si no se pudo consultar.
   int? myReportCount;
 
-  /// Coworkings a los que se unió el miembro. Al unirse aparece en la lista
-  /// de miembros del administrador de ese coworking.
-  Set<String> joinedSites = {};
+  /// Coworking al que el miembro marcó su sala; se guarda en el dispositivo.
+  String? myRoomId;
   bool membershipBusy = false;
+
+  /// Coworkings con membresía en Cloud (la de la sala marcada); se usa para
+  /// la lista de miembros del administrador y el buscador de coworkings.
+  Set<String> joinedSites = {};
+
+  /// Umbrales por tipo de sala (Cloud); los que definen el estado que
+  /// coincide con el LED. Si no se pueden consultar, el dominio usa los de
+  /// fábrica del dispositivo.
+  Map<String, List<Threshold>> thresholdsByType = {};
+
+  static const _myRoomKey = 'zenroom-my-room';
   final ValueNotifier<AppLanguage> languageNotifier;
 
   bool get signedIn => session != null && !session!.isExpired;
@@ -96,6 +108,29 @@ class AppController extends ChangeNotifier {
     }
     return rooms.where((room) => room.siteId == site.id).toList();
   }
+
+  Room? _roomOf(String? id) {
+    for (final room in rooms) {
+      if (room.id == id) return room;
+    }
+    return null;
+  }
+
+  /// Umbrales configurados de la sala; vacío si su tipo no se pudo consultar.
+  List<Threshold> thresholdsOf(Room room) =>
+      thresholdsByType[room.roomTypeId] ?? const [];
+
+  /// Estado de la sala con sus umbrales: el mismo que muestra el LED.
+  RoomStatus statusOf(Room room) =>
+      roomStatus(room, thresholdsOf(room), DateTime.now());
+
+  /// Motivo por el que la sala requiere atención, según sus umbrales.
+  String? reasonOf(Room room) =>
+      room.attentionReasonFor(thresholdsOf(room), DateTime.now());
+
+  /// Banda ("En rango", "Cerca del límite", "Fuera de rango") de una métrica.
+  RangeBand? bandOf(Room room, String metric) =>
+      room.bandFor(metric, thresholdsOf(room));
 
   AppLanguage get language => languageNotifier.value;
 
@@ -144,18 +179,27 @@ class AppController extends ChangeNotifier {
       final loadedSites = await monitoring.sites(token);
       rooms = loadedRooms;
       sites = loadedSites;
+      await _loadMyRoom();
       await _refreshCounters();
+      await _refreshThresholds();
       if (sites.isEmpty) {
         selectedSite = null;
       } else {
         final selectedId = selectedSite?.id;
-        // Sin una elección previa, el miembro empieza en un coworking al que se unió.
+        // Sin una elección previa, el miembro empieza en el coworking de su
+        // sala marcada; si no tiene, en uno al que se unió.
+        final mySiteId = admin ? null : _roomOf(myRoomId)?.siteId;
         selectedSite = sites.firstWhere(
           (site) => site.id == selectedId,
-          orElse: () => sites.firstWhere(
-            (site) => !admin && joinedSites.contains(site.id),
-            orElse: () => sites.first,
-          ),
+          orElse: () {
+            for (final site in sites) {
+              if (site.id == mySiteId) return site;
+            }
+            for (final site in sites) {
+              if (!admin && joinedSites.contains(site.id)) return site;
+            }
+            return sites.first;
+          },
         );
       }
     } catch (error) {
@@ -197,23 +241,109 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Se une al coworking o sale de él. Devuelve true si quedó unido.
-  Future<bool> toggleMembership(String siteId) async {
+  /// Sala marcada por el miembro: una sola a la vez. Registra la membresía en
+  /// Cloud para aparecer en la lista de miembros de ese coworking; al cambiar
+  /// a un coworking distinto, sale del anterior.
+  Future<void> setMyRoom(Room room) async {
     membershipBusy = true;
     notifyListeners();
     try {
-      if (joinedSites.contains(siteId)) {
-        await monitoring.leaveSite(token, siteId);
-        joinedSites = {...joinedSites}..remove(siteId);
-        return false;
+      final previous = _roomOf(myRoomId);
+      myRoomId = room.id;
+      _saveMyRoom();
+      final siteId = room.siteId;
+      if (siteId != null && !joinedSites.contains(siteId)) {
+        try {
+          await monitoring.joinSite(token, siteId);
+          joinedSites = {...joinedSites, siteId};
+        } catch (_) {
+          // Sin la membresía, la sala queda marcada en este dispositivo.
+        }
       }
-      await monitoring.joinSite(token, siteId);
-      joinedSites = {...joinedSites, siteId};
-      return true;
+      final previousSiteId = previous?.siteId;
+      if (previousSiteId != null &&
+          previousSiteId != siteId &&
+          joinedSites.contains(previousSiteId)) {
+        try {
+          await monitoring.leaveSite(token, previousSiteId);
+          joinedSites = {...joinedSites}..remove(previousSiteId);
+        } catch (_) {
+          // Se reintenta la próxima vez que marque otra sala.
+        }
+      }
     } finally {
       membershipBusy = false;
       notifyListeners();
     }
+  }
+
+  /// Deja la sala marcada y su membresía en Cloud.
+  Future<void> leaveMyRoom() async {
+    membershipBusy = true;
+    notifyListeners();
+    try {
+      final room = _roomOf(myRoomId);
+      myRoomId = null;
+      _saveMyRoom();
+      final siteId = room?.siteId;
+      if (siteId != null && joinedSites.contains(siteId)) {
+        try {
+          await monitoring.leaveSite(token, siteId);
+          joinedSites = {...joinedSites}..remove(siteId);
+        } catch (_) {
+          // Se desincroniza solo hasta la próxima sesión.
+        }
+      }
+    } finally {
+      membershipBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Umbrales por tipo de sala del coworking elegido; con Cloud caída, el
+  /// dominio aplica los de fábrica del dispositivo.
+  Future<void> _refreshThresholds() async {
+    final site = selectedSite;
+    if (site == null || AppConfig.demoMode) return;
+    try {
+      final types = await monitoring.roomTypes(token, site.id);
+      final loaded = <String, List<Threshold>>{};
+      for (final type in types) {
+        try {
+          loaded[type.id] = await thresholds.list(token, type.id);
+        } catch (_) {
+          loaded[type.id] = const [];
+        }
+      }
+      thresholdsByType = loaded;
+    } catch (_) {
+      // Sin tipos no hay umbrales; roomStatus aplica los de fábrica.
+    }
+  }
+
+  Future<void> _loadMyRoom() async {
+    if (myRoomId != null) return;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      myRoomId = preferences.getString(_myRoomKey);
+    } catch (_) {
+      // Sin almacenamiento, la sala marcada dura lo que dura la sesión.
+    }
+  }
+
+  void _saveMyRoom() {
+    unawaited(() async {
+      try {
+        final preferences = await SharedPreferences.getInstance();
+        if (myRoomId == null) {
+          await preferences.remove(_myRoomKey);
+        } else {
+          await preferences.setString(_myRoomKey, myRoomId!);
+        }
+      } catch (_) {
+        // Sin almacenamiento no se persiste la elección.
+      }
+    }());
   }
 
   /// Crea una sala con el tipo interno del local, que define sus umbrales.
@@ -251,6 +381,7 @@ class AppController extends ChangeNotifier {
             siteId: updated.siteId,
             capacity: updated.capacity,
             classified: updated.classified,
+            roomTypeId: updated.roomTypeId ?? room.roomTypeId,
             latest: updated.latest ?? room.latest,
           )
         else

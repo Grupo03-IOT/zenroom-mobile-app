@@ -252,11 +252,13 @@ class MetricTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit = '',
+    this.band,
   });
   final String icon;
   final String label;
   final String value;
   final String unit;
+  final RangeBand? band;
   @override
   Widget build(BuildContext context) => ZenCard(
     padding: const EdgeInsets.all(14),
@@ -295,9 +297,43 @@ class MetricTile extends StatelessWidget {
               ),
           ],
         ),
+        if (band != null) ...[const SizedBox(height: 4), BandTag(band!)],
       ],
     ),
   );
+}
+
+/// Etiqueta del rango de una lectura frente a su umbral, con su color.
+class BandTag extends StatelessWidget {
+  const BandTag(this.band, {super.key});
+  final RangeBand band;
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (band) {
+      RangeBand.inRange => ('In range', ZenColors.green),
+      RangeBand.nearLimit => ('Near the limit', ZenColors.amber),
+      RangeBand.outOfRange => ('Out of range', ZenColors.red),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        LText(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Fecha y hora local (el contrato viaja en UTC; la interfaz convierte).

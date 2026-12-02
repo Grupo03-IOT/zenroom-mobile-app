@@ -288,4 +288,19 @@ class DemoMonitoringRepository implements MonitoringRepository {
   @override
   Future<void> leaveSite(String token, String siteId) async =>
       _joined.remove(siteId);
+
+  @override
+  Future<Reading?> latestSample(String token, String roomId) async => Reading(
+    timestamp: DateTime.now(),
+    noise: 42,
+    temperature: 22.9,
+    humidity: 54,
+    occupancy: 20,
+    sensors: SensorMetrics(
+      sampledAt: DateTime.now(),
+      movement: true,
+      distanceCm: 120,
+      potentiometer: 1500,
+    ),
+  );
 }

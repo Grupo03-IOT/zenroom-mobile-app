@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/l10n/zenroom_i18n.dart';
@@ -121,10 +123,9 @@ class _MemberRoomsScreenState extends State<MemberRoomsScreen> {
                     (room) => Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: RoomCard(
+                        controller: widget.controller,
                         room: room,
-                        joined:
-                            !widget.admin &&
-                            widget.controller.joinedSites.contains(room.siteId),
+                        admin: widget.admin,
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -158,102 +159,114 @@ class _MemberRoomsScreenState extends State<MemberRoomsScreen> {
 class RoomCard extends StatelessWidget {
   const RoomCard({
     super.key,
+    required this.controller,
     required this.room,
     this.onTap,
-    this.joined = false,
+    this.admin = false,
   });
+  final AppController controller;
   final Room room;
   final VoidCallback? onTap;
 
-  /// El miembro se unió al coworking de esta sala.
-  final bool joined;
+  /// Vista de administrador: no muestra la insignia de sala marcada.
+  final bool admin;
   @override
-  Widget build(BuildContext context) => ZenCard(
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LText(
-                    room.name,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 2),
-                  LText(
-                    room.floor.isEmpty ? room.code : room.floor,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if (joined) ...[
-                    const SizedBox(height: 6),
-                    const _JoinedBadge(),
+  Widget build(BuildContext context) {
+    final recent = room.hasRecentReading(DateTime.now());
+    return ZenCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LText(
+                      room.name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    LText(
+                      room.floor.isEmpty ? room.code : room.floor,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (!admin && controller.myRoomId == room.id) ...[
+                      const SizedBox(height: 6),
+                      const _MyRoomBadge(),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            StatusPill(room.status, compact: true),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            _reading(
-              'noise',
-              'Noise',
-              room.latest?.noise == null
-                  ? '—'
-                  : '${room.latest!.noise!.round()} dB',
-            ),
-            const SizedBox(width: 17),
-            _reading(
-              'temp',
-              'Temp.',
-              room.latest?.temperature == null
-                  ? '—'
-                  : '${room.latest!.temperature!.toStringAsFixed(1)} °C',
-            ),
-            const SizedBox(width: 17),
-            _reading(
-              'presence',
-              'Presence',
-              room.latest == null
-                  ? '—'
-                  : room.isFree
-                  ? 'Free'
-                  : 'Occupied',
-            ),
-          ],
-        ),
-        if ((room.latest?.forecast?.probability ?? 0) >= 0.85) ...[
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF1D6),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '${tr(context, 'Early temperature warning')}: '
-              '${(room.latest!.forecast!.probability * 100).round()}% · '
-              '${room.latest!.forecast!.horizonMin} ${tr(context, 'min forecast')}',
-              style: const TextStyle(
-                color: Color(0xFF795400),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+              StatusPill(controller.statusOf(room), compact: true),
+            ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _reading(
+                'noise',
+                'Noise',
+                room.latest?.noiseValue == null
+                    ? '—'
+                    : '${room.latest!.noiseValue!.round()} dB',
+                band: controller.bandOf(room, 'laeq'),
+              ),
+              const SizedBox(width: 17),
+              _reading(
+                'temp',
+                'Temp.',
+                room.latest?.temperature == null
+                    ? '—'
+                    : '${room.latest!.temperature!.toStringAsFixed(1)} °C',
+                band: controller.bandOf(room, 'temp_c'),
+              ),
+              const SizedBox(width: 17),
+              _reading(
+                'presence',
+                'Presence',
+                !recent
+                    ? '—'
+                    : room.isFree
+                    ? 'Free'
+                    : 'Occupied',
+              ),
+            ],
+          ),
+          if ((room.latest?.forecast?.probability ?? 0) >= 0.85) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1D6),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '${tr(context, 'Early temperature warning')}: '
+                '${(room.latest!.forecast!.probability * 100).round()}% · '
+                '${room.latest!.forecast!.horizonMin} ${tr(context, 'min forecast')}',
+                style: const TextStyle(
+                  color: Color(0xFF795400),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
-  Widget _reading(String icon, String label, String value) => Column(
+      ),
+    );
+  }
+  Widget _reading(
+    String icon,
+    String label,
+    String value, {
+    RangeBand? band,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Row(
@@ -274,11 +287,12 @@ class RoomCard extends StatelessWidget {
           color: ZenColors.navy,
         ),
       ),
+      if (band != null) ...[const SizedBox(height: 3), BandTag(band)],
     ],
   );
 }
 
-class RoomDetailScreen extends StatelessWidget {
+class RoomDetailScreen extends StatefulWidget {
   const RoomDetailScreen({
     super.key,
     required this.controller,
@@ -289,13 +303,81 @@ class RoomDetailScreen extends StatelessWidget {
   final Room room;
   final bool admin;
   @override
+  State<RoomDetailScreen> createState() => _RoomDetailScreenState();
+}
+
+class _RoomDetailScreenState extends State<RoomDetailScreen> {
+  Timer? _timer;
+  Reading? _live;
+
+  @override
+  void initState() {
+    super.initState();
+    // Muestras en vivo cada 5 s, como en la web ("● En vivo · hace N s").
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _tick());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _tick() async {
+    try {
+      final sample = await widget.controller.monitoring.latestSample(
+        widget.controller.token,
+        widget.room.id,
+      );
+      if (mounted && sample != null) setState(() => _live = sample);
+    } catch (_) {
+      // Sin muestra nueva se sigue mostrando la última.
+    }
+  }
+
+  /// La sala mostrada: la de la lista con la muestra en vivo superpuesta.
+  Room get _shown {
+    final room = widget.room;
+    final sample = _live;
+    if (sample == null) return room;
+    final latest = room.latest;
+    return Room(
+      id: room.id,
+      code: room.code,
+      name: room.name,
+      floor: room.floor,
+      siteId: room.siteId,
+      capacity: room.capacity,
+      classified: room.classified,
+      roomTypeId: room.roomTypeId,
+      latest: LatestReading(
+        timestamp: sample.timestamp,
+        noise: sample.noiseValue ?? latest?.noise,
+        temperature: sample.temperature ?? latest?.temperature,
+        humidity: sample.humidity ?? latest?.humidity,
+        occupancy: sample.occupancy ?? latest?.occupancy,
+        forecast: latest?.forecast,
+        sensors: sample.sensors ?? latest?.sensors,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final room = _shown;
+    final admin = widget.admin;
     final now = DateTime.now();
     final profile = controller.insights.hourlyProfile(
       controller.token,
       room.id,
       now,
     );
+    final age = room.latest?.timestamp == null
+        ? null
+        : now.difference(room.latest!.timestamp!);
+    final liveNow = age != null && age < const Duration(minutes: 1);
+    final sensors = room.latest?.sensors;
     return Scaffold(
       bottomNavigationBar: ZenBottomNav(controller: controller),
       body: SafeArea(
@@ -316,17 +398,47 @@ class RoomDetailScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          StatusPill(room.status, compact: true),
+                          StatusPill(controller.statusOf(room), compact: true),
                           const SizedBox(width: 10),
-                          LText(
-                            room.latest?.timestamp == null
-                                ? 'No recent data'
-                                : 'Updated ${now.difference(room.latest!.timestamp!).inMinutes.clamp(0, 999)} min ago',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: ZenColors.muted,
+                          if (age == null || !room.hasRecentReading(now))
+                            const LText(
+                              'No recent data',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ZenColors.muted,
+                              ),
+                            )
+                          else if (liveNow)
+                            Row(
+                              key: const ValueKey('live-indicator'),
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: ZenColors.green,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                LText(
+                                  'Live · ${age.inSeconds}s',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: ZenColors.green,
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            LText(
+                              'Updated ${age.inMinutes.clamp(0, 999)} min ago',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ZenColors.muted,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -337,8 +449,10 @@ class RoomDetailScreen extends StatelessWidget {
                               icon: 'noise',
                               label: 'Noise',
                               value:
-                                  room.latest?.noise?.round().toString() ?? '—',
+                                  room.latest?.noiseValue?.round().toString() ??
+                                  '—',
                               unit: 'dB(A)',
+                              band: controller.bandOf(room, 'laeq'),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -352,6 +466,7 @@ class RoomDetailScreen extends StatelessWidget {
                                   ) ??
                                   '—',
                               unit: '°C',
+                              band: controller.bandOf(room, 'temp_c'),
                             ),
                           ),
                         ],
@@ -367,6 +482,7 @@ class RoomDetailScreen extends StatelessWidget {
                                   room.latest?.humidity?.round().toString() ??
                                   '—',
                               unit: '%',
+                              band: controller.bandOf(room, 'rh_pct'),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -374,7 +490,7 @@ class RoomDetailScreen extends StatelessWidget {
                             child: MetricTile(
                               icon: 'presence',
                               label: 'Presence',
-                              value: room.latest == null
+                              value: !room.hasRecentReading(now)
                                   ? '—'
                                   : room.isFree
                                   ? 'Free'
@@ -406,6 +522,29 @@ class RoomDetailScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (sensors != null) ...[
+                        const SizedBox(height: 12),
+                        ZenCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const ZenSectionTitle('ESP32 sensors'),
+                              _sensorRow(
+                                'Motion',
+                                sensors.movement == true
+                                    ? 'Detected'
+                                    : 'No motion',
+                              ),
+                              _sensorRow(
+                                'Distance',
+                                sensors.distanceCm == null
+                                    ? '—'
+                                    : '${sensors.distanceCm!.round()} cm',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       FutureBuilder<List<Map<String, dynamic>>>(
                         future: profile,
@@ -492,10 +631,7 @@ class RoomDetailScreen extends StatelessWidget {
                       ),
                       if (!admin && room.siteId != null) ...[
                         const SizedBox(height: 16),
-                        JoinCoworkingButton(
-                          controller: controller,
-                          siteId: room.siteId!,
-                        ),
+                        MyRoomButton(controller: controller, room: room),
                       ],
                       const SizedBox(height: 12),
                       if (!admin)
@@ -517,6 +653,27 @@ class RoomDetailScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _sensorRow(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      children: [
+        LText(
+          label,
+          style: const TextStyle(fontSize: 12, color: ZenColors.muted),
+        ),
+        const Spacer(),
+        LText(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: ZenColors.navy,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class ReportScreen extends StatefulWidget {
@@ -960,11 +1117,11 @@ class MyReportsScreen extends StatelessWidget {
   );
 }
 
-class _JoinedBadge extends StatelessWidget {
-  const _JoinedBadge();
+class _MyRoomBadge extends StatelessWidget {
+  const _MyRoomBadge();
   @override
   Widget build(BuildContext context) => Container(
-    key: const ValueKey('joined-badge'),
+    key: const ValueKey('my-room-badge'),
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       color: ZenColors.paleBlue,
@@ -976,7 +1133,7 @@ class _JoinedBadge extends StatelessWidget {
         Icon(Icons.check, size: 12, color: ZenColors.blue),
         SizedBox(width: 4),
         LText(
-          'Joined',
+          'Your room',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
@@ -988,53 +1145,53 @@ class _JoinedBadge extends StatelessWidget {
   );
 }
 
-/// Un miembro se une al coworking de la sala para aparecer en la lista de
-/// miembros de su administrador. Si ya se unió, el botón permite salir.
-class JoinCoworkingButton extends StatelessWidget {
-  const JoinCoworkingButton({
-    super.key,
-    required this.controller,
-    required this.siteId,
-  });
+/// El miembro marca esta sala como la suya (una sola a la vez). Aparece en la
+/// lista de miembros del coworking; si ya está marcada, el botón permite salir.
+class MyRoomButton extends StatelessWidget {
+  const MyRoomButton({super.key, required this.controller, required this.room});
   final AppController controller;
-  final String siteId;
+  final Room room;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final joined = controller.joinedSites.contains(siteId);
+      final mine = controller.myRoomId == room.id;
       final busy = controller.membershipBusy;
       Future<void> toggle() async {
         try {
-          final nowJoined = await controller.toggleMembership(siteId);
+          if (mine) {
+            await controller.leaveMyRoom();
+          } else {
+            await controller.setMyRoom(room);
+          }
           if (context.mounted) {
             showNotice(
               context,
-              nowJoined
-                  ? 'You joined this coworking. Its administrators can now see you as a member.'
-                  : 'You left this coworking.',
+              mine
+                  ? 'You left this room.'
+                  : 'This is your room now. The administrators of its coworking can see you as a member.',
             );
           }
         } catch (_) {
           if (context.mounted) {
-            showNotice(context, 'Could not update your membership');
+            showNotice(context, 'Could not update your room');
           }
         }
       }
 
-      return joined
+      return mine
           ? OutlinedButton.icon(
-              key: const ValueKey('leave-coworking'),
+              key: const ValueKey('leave-my-room'),
               onPressed: busy ? null : toggle,
               icon: const Icon(Icons.check, size: 18),
-              label: const LText('Joined · Leave'),
+              label: const LText('Your room · Leave'),
             )
           : ElevatedButton.icon(
-              key: const ValueKey('join-coworking'),
+              key: const ValueKey('join-my-room'),
               onPressed: busy ? null : toggle,
-              icon: const Icon(Icons.group_add_outlined, size: 18),
-              label: const LText('Join this coworking'),
+              icon: const Icon(Icons.meeting_room_outlined, size: 18),
+              label: const LText('This is my room'),
             );
     },
   );

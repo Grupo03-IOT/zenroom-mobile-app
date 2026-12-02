@@ -50,12 +50,30 @@ String translate(AppLanguage language, String source) {
   if (ofRooms != null) return 'de ${ofRooms.group(1)}';
   final updated = RegExp(r'^Updated (\d+) min ago$').firstMatch(source);
   if (updated != null) return 'Actualizado hace ${updated.group(1)} min';
+  final live = RegExp(r'^Live · (\d+)s$').firstMatch(source);
+  if (live != null) return 'En vivo · hace ${live.group(1)} s';
   final people = RegExp(r'^(\d+) people$').firstMatch(source);
   if (people != null) return '${people.group(1)} personas';
   final minutes = RegExp(r'^(\d+) minutes detected$').firstMatch(source);
   if (minutes != null) return '${minutes.group(1)} min detectados';
   final classify = RegExp(r'^Classify (.+)$').firstMatch(source);
   if (classify != null) return 'Clasificar ${classify.group(1)}';
+  final noiseAbove = RegExp(r'^Noise above (\d+(?:\.\d+)?) dB\(A\)$').firstMatch(
+    source,
+  );
+  if (noiseAbove != null) {
+    return 'Ruido superior a ${noiseAbove.group(1)} dB(A)';
+  }
+  final tempAbove = RegExp(r'^Temperature above (\d+(?:\.\d+)?) °C$').firstMatch(
+    source,
+  );
+  if (tempAbove != null) {
+    return 'Temperatura superior a ${tempAbove.group(1)} °C';
+  }
+  final rhAbove = RegExp(r'^Humidity above (\d+(?:\.\d+)?) %$').firstMatch(
+    source,
+  );
+  if (rhAbove != null) return 'Humedad superior a ${rhAbove.group(1)} %';
   final floor = RegExp(r'^Floor (\d+)(.*)$').firstMatch(source);
   if (floor != null) {
     final detail = floor
@@ -218,11 +236,18 @@ const _enToEs = <String, String>{
   'need attention': 'requieren atención',
   'Conditions are moderate': 'Las condiciones son moderadas',
   'Noise above 60 dB(A)': 'Ruido superior a 60 dB(A)',
-  'Noise above 50 dB(A)': 'Ruido superior a 50 dB(A)',
-  'Thermal discomfort (PPD above 20 %)':
-      'Incomodidad térmica (PPD superior a 20 %)',
   'Temperature above 25 °C': 'Temperatura superior a 25 °C',
   'Occupancy': 'Ocupación',
+  // Rango de cada lectura frente a su umbral.
+  'In range': 'En rango',
+  'Near the limit': 'Cerca del límite',
+  'Out of range': 'Fuera de rango',
+  // Sensores del ESP32 en el detalle de sala.
+  'ESP32 sensors': 'Sensores del ESP32',
+  'Motion': 'Movimiento',
+  'Detected': 'Detectado',
+  'No motion': 'Sin movimiento',
+  'Distance': 'Distancia',
   'Opened': 'Abierta',
   'Duration': 'Duración',
   'Not yet': 'Todavía no',
@@ -459,7 +484,7 @@ const _enToEs = <String, String>{
   'Could not change the password': 'No se pudo cambiar la contraseña',
   'Could not delete the room': 'No se pudo eliminar la sala',
   'Could not update the profile': 'No se pudo actualizar el perfil',
-  'Could not update your membership': 'No se pudo actualizar tu membresía',
+  'Could not update your room': 'No se pudo actualizar tu sala',
   'Coworking administrator': 'Administrador de coworking',
   'Create a site before saving thresholds.':
       'Crea un local antes de guardar los umbrales.',
@@ -479,6 +504,7 @@ const _enToEs = <String, String>{
   'How do I change the comfort thresholds?':
       '¿Cómo cambio los umbrales de confort?',
   'How do I choose a room?': '¿Cómo elijo una sala?',
+  'How do I choose my room?': '¿Cómo elijo mi sala?',
   'How do I connect a new edge node?': '¿Cómo conecto un nuevo nodo Edge?',
   'How do I give someone access?': '¿Cómo le doy acceso a alguien?',
   'How do I report a problem in a room?':
@@ -489,9 +515,8 @@ const _enToEs = <String, String>{
       'Si un dispositivo sigue enviando datos con el código de esta sala, la sala se volverá a crear automáticamente.',
   'In Rooms, compare the noise, temperature and occupancy of each room and open it to see its recent trend. Rooms in green offer the best conditions right now.':
       'En Salas, compara el ruido, la temperatura y la ocupación de cada sala y ábrela para ver su tendencia reciente. Las salas en verde ofrecen las mejores condiciones en este momento.',
-  'Join this coworking': 'Unirme a este coworking',
-  'Joined': 'Te uniste',
-  'Joined · Leave': 'Te uniste · Salir',
+  'Members appear here when they press "This is my room" in one of your rooms.':
+      'Los miembros aparecen aquí cuando pulsan "Esta es mi sala" en una de tus salas.',
   'Leave empty to use 1 person.': 'Déjalo vacío para usar 1 persona.',
   'Members appear here when they press "Join this coworking" in one of your rooms.':
       'Los miembros aparecen aquí cuando pulsan "Unirme a este coworking" en una de tus salas.',
@@ -530,18 +555,20 @@ const _enToEs = <String, String>{
       '¿Qué significa el color de cada sala?',
   'When does an alert open and close?':
       '¿Cuándo se abre y se cierra una alerta?',
-  'You joined this coworking. Its administrators can now see you as a member.':
-      'Te uniste a este coworking. Sus administradores ya pueden verte como miembro.',
-  'You left this coworking.': 'Saliste de este coworking.',
+  'This is your room now. The administrators of its coworking can see you as a member.':
+      'Ahora esta es tu sala. Los administradores de su coworking pueden verte como miembro.',
+  'You left this room.': 'Saliste de esta sala.',
+  'This is my room': 'Esta es mi sala',
+  'Your room': 'Tu sala',
+  'Your room · Leave': 'Tu sala · Salir',
   'Enter the room name.': 'Escribe el nombre de la sala.',
   'room deleted.': 'sala eliminada.',
   'People when occupied': 'Personas cuando está ocupada',
   'Help': 'Ayuda',
-  'Why should I join a coworking?': '¿Por qué unirme a un coworking?',
-  'Open a room and press "Join this coworking". The administrators of that coworking will then see you in their list of members.':
-      'Abre una sala y pulsa "Unirme a este coworking". Así los administradores de ese coworking te verán en su lista de miembros.',
-  'Each device measures every few seconds and the cloud keeps one record per minute. A new reading can take up to two minutes to appear. Pull down the list of rooms to refresh it.':
-      'Cada dispositivo mide cada pocos segundos y la nube guarda un registro por minuto. Una lectura nueva puede tardar hasta dos minutos en aparecer. Desliza hacia abajo la lista de salas para actualizarla.',
+  'Each device measures every few seconds and the cloud keeps one record per minute. The app updates the list of rooms every 10 seconds, and a room detail shows a live sample every 5 seconds.':
+      'Cada dispositivo mide cada pocos segundos y la nube guarda un registro por minuto. La app actualiza la lista de salas cada 10 segundos y el detalle de una sala muestra una muestra en vivo cada 5 segundos.',
+  'Open a room and press "This is my room". You can have one room at a time, and the administrators of its coworking will see you in their member list.':
+      'Abre una sala y pulsa "Esta es mi sala". Puedes tener una sala a la vez, y los administradores de su coworking te verán en su lista de miembros.',
   'Yes. Choose the language in Profile (or in More if you are an administrator). Your choice is kept on this device.':
       'Sí. Elige el idioma en Perfil (o en Más si eres administrador). Tu elección se guarda en este dispositivo.',
   'Go to More → Sites & rooms, press "Add room", choose the site and write its name. You can also set how many people use it when it is occupied. Rooms that a device reports for the first time are added automatically.':
@@ -552,8 +579,8 @@ const _enToEs = <String, String>{
       'Revisa que el dispositivo tenga energía y esté conectado, y que el nodo Edge local esté funcionando. En Más → Diagnóstico puedes ver la última conexión de cada nodo Edge y cuántos minutos faltan por subir.',
   'In More → Edge credentials, create a key for the node, choose its site and copy the key into its configuration. The key is shown only once.':
       'En Más → Credenciales del Edge, crea una clave para el nodo, elige su local y copia la clave en su configuración. La clave se muestra una sola vez.',
-  'Each person creates an account from the sign-up screen and presses "Join this coworking" in one of your rooms. You can see them in Members and deactivate or reactivate their accounts there.':
-      'Cada persona crea su cuenta desde la pantalla de registro y pulsa "Unirme a este coworking" en una de tus salas. Puedes verlas en Miembros y desactivar o reactivar sus cuentas desde allí.',
+  'Each person creates an account from the sign-up screen and presses "This is my room" in one of your rooms. You can see them in Members and deactivate or reactivate their accounts there.':
+      'Cada persona crea su cuenta desde la pantalla de registro y pulsa "Esta es mi sala" en una de tus salas. Puedes verlas en Miembros y desactivar o reactivar sus cuentas desde allí.',
   // Formularios de sedes y salas.
   'Close': 'Cerrar',
   'people': 'personas',

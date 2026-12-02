@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zenroom/app/app_controller.dart';
 import 'package:zenroom/app/screens/admin_screens.dart';
 import 'package:zenroom/core/l10n/zenroom_i18n.dart';
@@ -31,6 +32,9 @@ class _OfflineAlerts extends DemoAlertRepository {
 }
 
 void main() {
+  // La sala marcada del miembro se guarda en SharedPreferences.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('alerts list labels the device_offline rule', (tester) async {
     final controller = AppController(alerts: _OfflineAlerts());
     addTearDown(controller.dispose);
